@@ -1,0 +1,37 @@
+{
+  "app.name": "PyBI Studio",
+  "app.tagline": "Explore, clean, visualize and predict — no code required.",
+
+  "sidebar.language": "Language",
+  "sidebar.dataset": "Current dataset",
+  "sidebar.no_dataset": "No dataset loaded yet",
+  "sidebar.dataset_info": "**{name}** — {rows:,} rows × {cols} columns",
+
+  "nav.home": "Home",
+  "nav.data": "Data",
+  "nav.quality": "Quality",
+  "nav.prepare": "Prepare",
+  "nav.visualize": "Visualize",
+  "nav.dashboard": "Dashboard",
+  "nav.insights": "Insights",
+  "nav.ml": "Machine Learning",
+
+  "home.title": "Welcome to PyBI Studio",
+  "home.intro": "PyBI Studio guides you from a raw data file to a shareable dashboard and a simple predictive model. It works with any tabular dataset — business, education, engineering — without touching code.",
+  "home.workflow": "How it works",
+  "home.step.data": "Load a CSV, Excel, JSON or Parquet file — or start from a sample dataset.",
+  "home.step.quality": "Get a health score and plain-language warnings about missing values, duplicates and outliers.",
+  "home.step.prepare": "Clean your data step by step. Every step is recorded as a reusable recipe.",
+  "home.step.visualize": "Build interactive charts, with smart suggestions for the best chart type.",
+  "home.step.dashboard": "Combine KPIs, charts and filters into a dashboard you can save and export.",
+  "home.step.insights": "Let PyBI Studio scan your data and explain what stands out.",
+  "home.step.ml": "Train a prediction or classification model and understand its results.",
+  "home.samples": "Sample datasets included",
+  "home.sample.sales": "Business — 2 years of retail orders (revenue, regions, channels).",
+  "home.sample.students": "Education — student habits and exam results.",
+  "home.sample.sensors": "Engineering — hourly machine sensor readings and failures.",
+  "home.get_started": "Open the **Data** page in the sidebar to get started.",
+
+  "common.coming_soon": "This page is under construction (planned for day {day}).",
+  "common.need_data": "Load a dataset on the **Data** page first."
+}

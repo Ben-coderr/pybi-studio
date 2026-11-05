@@ -1,0 +1,37 @@
+{
+  "app.name": "PyBI Studio",
+  "app.tagline": "Explorez, nettoyez, visualisez et prédisez — sans écrire de code.",
+
+  "sidebar.language": "Langue",
+  "sidebar.dataset": "Jeu de données actuel",
+  "sidebar.no_dataset": "Aucun jeu de données chargé",
+  "sidebar.dataset_info": "**{name}** — {rows:,} lignes × {cols} colonnes",
+
+  "nav.home": "Accueil",
+  "nav.data": "Données",
+  "nav.quality": "Qualité",
+  "nav.prepare": "Préparation",
+  "nav.visualize": "Visualisation",
+  "nav.dashboard": "Tableau de bord",
+  "nav.insights": "Analyses",
+  "nav.ml": "Apprentissage automatique",
+
+  "home.title": "Bienvenue dans PyBI Studio",
+  "home.intro": "PyBI Studio vous accompagne d'un fichier de données brut jusqu'à un tableau de bord partageable et un modèle prédictif simple. Il fonctionne avec n'importe quel jeu de données tabulaire — commerce, éducation, ingénierie — sans modifier le code.",
+  "home.workflow": "Comment ça marche",
+  "home.step.data": "Chargez un fichier CSV, Excel, JSON ou Parquet — ou partez d'un jeu d'exemple.",
+  "home.step.quality": "Obtenez un score de santé et des alertes claires sur les valeurs manquantes, doublons et valeurs aberrantes.",
+  "home.step.prepare": "Nettoyez vos données étape par étape. Chaque étape est enregistrée dans une recette réutilisable.",
+  "home.step.visualize": "Créez des graphiques interactifs, avec des suggestions intelligentes du meilleur type de graphique.",
+  "home.step.dashboard": "Combinez indicateurs, graphiques et filtres dans un tableau de bord à sauvegarder et exporter.",
+  "home.step.insights": "Laissez PyBI Studio analyser vos données et expliquer ce qui ressort.",
+  "home.step.ml": "Entraînez un modèle de prédiction ou de classification et comprenez ses résultats.",
+  "home.samples": "Jeux de données d'exemple inclus",
+  "home.sample.sales": "Commerce — 2 ans de commandes (chiffre d'affaires, régions, canaux).",
+  "home.sample.students": "Éducation — habitudes des étudiants et résultats d'examen.",
+  "home.sample.sensors": "Ingénierie — relevés horaires de capteurs machines et pannes.",
+  "home.get_started": "Ouvrez la page **Données** dans la barre latérale pour commencer.",
+
+  "common.coming_soon": "Cette page est en construction (prévue pour le jour {day}).",
+  "common.need_data": "Chargez d'abord un jeu de données sur la page **Données**."
+}

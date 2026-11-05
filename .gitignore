@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments (keep them OUTSIDE Google Drive, see README)
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# OS / editor / cloud sync
+.DS_Store
+.idea/
+.vscode/
+*.tmp
+Icon?
+.~*
+
+# User exports produced while using the app
+exports/
