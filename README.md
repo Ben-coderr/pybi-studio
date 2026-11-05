@@ -55,7 +55,8 @@ docs/                  Technical report, AI-use report, prompts log
 ## Progress
 
 - [x] Day 1 — scaffold, FR/EN i18n, session state, navigation, sample datasets, tests
-- [ ] Day 2–3 — data loading & quality report
+- [x] Day 2 — data loading (CSV/Excel/JSON/Parquet, auto-detection), semantic type profiling, Data page
+- [ ] Day 3 — quality report & health score
 - [ ] Day 4–5 — preparation recipes
 - [ ] Day 6–7 — charts & chart recommender
 - [ ] Day 8–9 — dashboard, filters, KPIs, export

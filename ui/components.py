@@ -29,6 +29,18 @@ def dataset_status() -> None:
         )
 
 
+def translated_choice(widget, label: str, options: dict[str, str], **kwargs) -> str:
+    """Radio/selectbox whose displayed labels are translated, returning the internal key.
+
+    We pass the translated labels themselves as options (instead of a
+    format_func calling t()), so the widget's value is plain text that is
+    always consistent with what is on screen, then map it back to the key.
+    `options` is {internal_key: translated_label}.
+    """
+    by_label = {text: key for key, text in options.items()}
+    return by_label[widget(label, list(by_label), **kwargs)]
+
+
 def coming_soon(title_key: str, day: int) -> None:
     """Placeholder used by pages that are not implemented yet."""
     st.title(t(title_key))
