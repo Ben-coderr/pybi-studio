@@ -20,6 +20,7 @@ from core.kpis import KPISpec, compute_kpi
 from core.loader import load_file
 from core.ml import TaskType, detect_task, predict_single, recommend_features, train_model
 from core.nlq import query_to_chart
+from core.profiler import profile_dataframe
 from core.quality import assess_quality
 from core.recipe import Recipe, Step
 from core.recommender import recommend_charts
@@ -46,7 +47,7 @@ def fig_to_dict(fig) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 class StepRequest(BaseModel):
     op: str
-    params: dict[str, Any]
+    params: dict[str, Any] = {}
     description: str = ""
 
 
@@ -210,7 +211,9 @@ def override_semantic_type(req: OverrideTypeRequest) -> dict[str, bool]:
 def get_quality_report() -> dict[str, Any]:
     if session.typed_df is None:
         raise HTTPException(status_code=400, detail="No dataset loaded.")
-    report = assess_quality(session.typed_df, session.profiles, session.type_failures)
+    df_to_assess = session.working_df if session.working_df is not None else session.typed_df
+    profiles = profile_dataframe(df_to_assess)
+    report = assess_quality(df_to_assess, profiles, session.type_failures)
     cols_missing = [
         {"column": cq.name, "count": cq.n_missing, "pct": cq.pct_missing}
         for cq in report.columns.values()
@@ -270,9 +273,48 @@ def get_recipe_timeline() -> dict[str, Any]:
 
 @app.post("/api/recipe/step")
 def add_recipe_step(req: StepRequest) -> dict[str, Any]:
-    step = session.recipe.add_step(req.op, req.params, description=req.description)
-    session.recompute_working_df()
-    return {"success": True, "step": step.to_dict(), "rows": len(session.working_df)}
+    if session.typed_df is None:
+        raise HTTPException(status_code=400, detail="No dataset loaded. Please load a dataset first.")
+
+    op = req.op
+    params = dict(req.params)
+    params.pop("op", None)
+
+    # Normalize operation aliases
+    if op == "drop_column":
+        op = "drop_columns"
+    elif op == "cast_column":
+        op = "cast_type"
+    elif op == "clip_outliers":
+        op = "cap_outliers"
+    elif op == "math_op":
+        op = "derive_column"
+        col_a = params.pop("col_a", "")
+        col_b = params.pop("col_b", "")
+        math_op_sign = params.pop("op", "+")
+        new_col = params.pop("new_col", "derived")
+        params = {"new_column": new_col, "formula": f"{col_a} {math_op_sign} {col_b}"}
+    elif op == "extract_date_part":
+        op = "extract_date_parts"
+        part = params.pop("part", "year")
+        col = params.get("column", "")
+        params = {"column": col, "parts": [part]}
+
+    # Drop NA support for 'subset' or single 'column' parameter
+    if op == "drop_na":
+        if "subset" in params and "columns" not in params:
+            params["columns"] = params.pop("subset")
+        elif "column" in params and "columns" not in params:
+            col_val = params.pop("column")
+            params["columns"] = [col_val] if col_val else []
+
+    try:
+        step = session.recipe.add_step(op, params, description=req.description)
+        session.recompute_working_df()
+        rows_count = len(session.working_df) if session.working_df is not None else 0
+        return {"success": True, "step": step.to_dict(), "rows": rows_count}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.delete("/api/recipe/step/{step_id}")

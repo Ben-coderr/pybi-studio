@@ -159,14 +159,26 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    let errorDetail = "API request failed";
+    let errorDetail: any = "API request failed";
     try {
       const errJson = await res.json();
       errorDetail = errJson.detail || errorDetail;
     } catch {
       errorDetail = await res.text();
     }
-    throw new Error(errorDetail);
+
+    let message = "API request failed";
+    if (typeof errorDetail === "string") {
+      message = errorDetail;
+    } else if (Array.isArray(errorDetail)) {
+      message = errorDetail.map((e: any) => e.msg || e.detail || JSON.stringify(e)).join(", ");
+    } else if (typeof errorDetail === "object" && errorDetail !== null) {
+      message = errorDetail.msg || errorDetail.message || JSON.stringify(errorDetail);
+    } else {
+      message = String(errorDetail);
+    }
+
+    throw new Error(message);
   }
 
   return res.json();

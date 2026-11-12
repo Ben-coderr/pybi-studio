@@ -52,10 +52,15 @@ export function QualityPage({ lang, onNavigate, onRecipeUpdated }: QualityPagePr
   const handleApplyFix = async (s: any) => {
     try {
       setApplyingFix(s.id);
+      const action = s.action_params || {};
+      const op = action.op || s.action_type || "drop_na";
+      const rawParams = action.params !== undefined ? action.params : action;
+      const { op: _, description: __, ...params } = rawParams;
+
       await api.addStep(
-        s.action_params.op,
-        s.action_params.params,
-        s.action_params.description || s.title
+        op,
+        params,
+        s.action_params?.description || s.title || `Apply fix: ${op}`
       );
       onRecipeUpdated();
       await fetchQuality();

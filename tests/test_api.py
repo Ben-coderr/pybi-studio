@@ -148,3 +148,30 @@ def test_api_ml_train_and_predict():
     assert pred_resp.status_code == 200
     assert pred_resp.json()["success"] is True
     assert isinstance(pred_resp.json()["prediction"], (int, float))
+
+
+def test_api_apply_quality_suggestions():
+    # Load sales dataset which has missing satisfaction, outliers, and duplicates
+    client.post("/api/data/sample/sales")
+    q_resp = client.get("/api/quality")
+    assert q_resp.status_code == 200
+    suggestions = q_resp.json().get("suggestions", [])
+    assert len(suggestions) > 0
+
+    # Apply the first suggestion using the new format
+    s = suggestions[0]
+    action = s.get("action_params", {})
+    op = action.get("op", s.get("action_type", "drop_na"))
+    raw_params = action.get("params", action)
+    params = {k: v for k, v in raw_params.items() if k not in ("op", "description")}
+
+    resp = client.post("/api/recipe/step", json={
+        "op": op,
+        "params": params,
+        "description": s.get("title", f"Apply {op}"),
+    })
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["success"] is True
+    assert "step" in data
+    assert data["rows"] > 0

@@ -353,7 +353,7 @@ export function PreparePage({ lang, onRecipeChanged }: PreparePageProps) {
                     onClick={() =>
                       handleAddStep(
                         "drop_na",
-                        dropNaCol ? { subset: [dropNaCol] } : {},
+                        dropNaCol ? { columns: [dropNaCol] } : {},
                         dropNaCol ? `Drop missing in ${dropNaCol}` : "Drop rows with missing values"
                       )
                     }
@@ -561,7 +561,7 @@ export function PreparePage({ lang, onRecipeChanged }: PreparePageProps) {
                     disabled={!dropTargetCol}
                     onClick={() =>
                       handleAddStep(
-                        "drop_column",
+                        "drop_columns",
                         { columns: [dropTargetCol] },
                         `Drop column ${dropTargetCol}`
                       )
@@ -602,7 +602,7 @@ export function PreparePage({ lang, onRecipeChanged }: PreparePageProps) {
                     disabled={!castCol}
                     onClick={() =>
                       handleAddStep(
-                        "cast_column",
+                        "cast_type",
                         { column: castCol, target_type: castTargetType },
                         `Cast ${castCol} to ${castTargetType}`
                       )
@@ -648,9 +648,9 @@ export function PreparePage({ lang, onRecipeChanged }: PreparePageProps) {
                     disabled={!clipCol}
                     onClick={() =>
                       handleAddStep(
-                        "clip_outliers",
-                        { column: clipCol, factor: parseFloat(clipFactor) || 1.5 },
-                        `Clip outliers on ${clipCol} (IQR factor ${clipFactor})`
+                        "cap_outliers",
+                        { column: clipCol, method: "iqr" },
+                        `Cap outliers on ${clipCol} (IQR)`
                       )
                     }
                   >
@@ -757,8 +757,8 @@ export function PreparePage({ lang, onRecipeChanged }: PreparePageProps) {
                     disabled={!mathColA || !mathColB || !mathNewCol}
                     onClick={() =>
                       handleAddStep(
-                        "math_op",
-                        { col_a: mathColA, col_b: mathColB, op: mathOp, new_col: mathNewCol },
+                        "derive_column",
+                        { new_column: mathNewCol, formula: `${mathColA} ${mathOp} ${mathColB}` },
                         `${mathNewCol} = ${mathColA} ${mathOp} ${mathColB}`
                       )
                     }
@@ -798,8 +798,8 @@ export function PreparePage({ lang, onRecipeChanged }: PreparePageProps) {
                     disabled={!dateCol}
                     onClick={() =>
                       handleAddStep(
-                        "extract_date_part",
-                        { column: dateCol, part: datePart },
+                        "extract_date_parts",
+                        { column: dateCol, parts: [datePart] },
                         `Extract ${datePart} from ${dateCol}`
                       )
                     }
