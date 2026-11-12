@@ -21,7 +21,7 @@ from core.ml import (
 from i18n import t
 from ui.state import flash, get_profiles, get_working_df, has_data, show_flash
 
-st.title(f"🤖 {t('ml.title')}")
+st.title(t("ml.title"))
 st.caption(t("ml.subtitle"))
 show_flash()
 
@@ -41,7 +41,7 @@ all_cols = list(df.columns)
 # --------------------------------------------------------------------------- #
 # Step 1: Target Selection & Task Auto-Detection
 # --------------------------------------------------------------------------- #
-st.subheader(f"🎯 {t('ml.step1.title')}")
+st.subheader(t("ml.step1.title"))
 c_target, c_task_info = st.columns([0.45, 0.55])
 
 with c_target:
@@ -68,7 +68,7 @@ st.divider()
 # --------------------------------------------------------------------------- #
 # Step 2: Feature Selection & Algorithm
 # --------------------------------------------------------------------------- #
-st.subheader(f"⚙️ {t('ml.step2.title')}")
+st.subheader(t("ml.step2.title"))
 col_feat, col_algo = st.columns([0.65, 0.35])
 
 recommended = recommend_features(target_col, df, profiles)
@@ -102,7 +102,7 @@ with col_algo:
         key="ml_model_select",
     )
 
-btn_train = st.button(f"🚀 {t('ml.btn.train')}", use_container_width=True, type="primary")
+btn_train = st.button(t("ml.btn.train"), use_container_width=True, type="primary")
 
 if btn_train:
     feats_to_use = selected_features or [c for c in recommended if c in all_cols and c != target_col]
@@ -131,7 +131,7 @@ ml_result: MLResult | None = st.session_state.get("ml_result")
 
 if ml_result and ml_result.target_col == target_col:
     st.divider()
-    st.subheader(f"📈 {t('ml.step3.title')}")
+    st.subheader(t("ml.step3.title"))
 
     # Metrics Row
     if ml_result.task_type == TaskType.REGRESSION:
@@ -166,7 +166,7 @@ if ml_result and ml_result.target_col == target_col:
                 st.metric("Baseline Majority Accuracy", f"{base_acc * 100:.1f}%", help="Accuracy if always guessing majority class")
 
     # Plain language explanation banner
-    st.info(f"💡 **Takeaway:** {ml_result.plain_language_takeaway}")
+    st.info(f"**Takeaway:** {ml_result.plain_language_takeaway}")
 
     # Charts: Feature Importance + Evaluation Graph
     g_col1, g_col2 = st.columns(2)
@@ -204,7 +204,7 @@ if ml_result and ml_result.target_col == target_col:
     # Step 4: What-If Simulator & Batch Predictions
     # ----------------------------------------------------------------------- #
     st.divider()
-    st.subheader(f"🔮 {t('ml.step4.title')}")
+    st.subheader(t("ml.step4.title"))
 
     sim_tab, batch_tab = st.tabs([t("ml.step4.simulate"), t("ml.step4.batch")])
 
@@ -223,7 +223,7 @@ if ml_result and ml_result.target_col == target_col:
                     opts = sorted([str(x) for x in s.dropna().unique()])
                     sim_inputs[feat] = st.selectbox(f"{feat}", opts if opts else ["Unknown"], key=f"sim_{feat}")
 
-        if st.button(f"⚡ {t('ml.step4.btn_predict')}", key="btn_run_sim"):
+        if st.button(t("ml.step4.btn_predict"), key="btn_run_sim"):
             try:
                 pred_val = predict_single(ml_result, sim_inputs)
                 st.success(t("ml.step4.result", target=ml_result.target_col, val=pred_val))
@@ -240,7 +240,7 @@ if ml_result and ml_result.target_col == target_col:
                 st.dataframe(scored_data.head(10), use_container_width=True)
                 csv_bytes = scored_data.to_csv(index=False).encode("utf-8")
                 st.download_button(
-                    label=f"📥 {t('ml.step4.download')}",
+                    label=t("ml.step4.download"),
                     data=csv_bytes,
                     file_name=f"scored_{uploaded_csv.name}",
                     mime="text/csv",

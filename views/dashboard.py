@@ -16,7 +16,7 @@ from core.report import generate_html_report
 from i18n import t
 from ui.state import flash, get_recipe, get_working_df, has_data, set_recipe, show_flash
 
-st.title(f"🧭 {t('dashboard.title')}")
+st.title(t("dashboard.title"))
 st.caption(t("dashboard.subtitle"))
 show_flash()
 
@@ -47,7 +47,7 @@ chart_specs: list[ChartSpec] = [
 # --------------------------------------------------------------------------- #
 # 1. Global Filters Bar
 # --------------------------------------------------------------------------- #
-with st.expander(f"🔍 {t('dashboard.filter.title')}", expanded=True):
+with st.expander(t("dashboard.filter.title"), expanded=True):
     filter_cols = [c for c in all_cols if 2 <= df[c].nunique(dropna=True) <= 30]
     active_filters: list[FilterSpec] = []
 
@@ -101,7 +101,7 @@ st.divider()
 # --------------------------------------------------------------------------- #
 # 2. Key Performance Indicators (KPIs)
 # --------------------------------------------------------------------------- #
-st.subheader(f"📌 {t('dashboard.kpi.title')}")
+st.subheader(t("dashboard.kpi.title"))
 
 if kpi_specs:
     kpi_cols = st.columns(min(4, len(kpi_specs)))
@@ -112,13 +112,13 @@ if kpi_specs:
                 st.caption(res.title)
                 st.markdown(f"### {res.formatted_value}")
                 st.caption(f"{res.agg.upper()} • {kpi.column}")
-                if st.button("✕", key=f"del_kpi_{idx}", help="Remove KPI"):
+                if st.button("Remove", key=f"del_kpi_{idx}", help="Remove KPI"):
                     kpi_specs.pop(idx)
                     st.session_state["kpis"] = [k.to_dict() for k in kpi_specs]
                     st.rerun()
 
 # Add KPI expander form
-with st.expander(f"➕ {t('dashboard.kpi.add')}"):
+with st.expander(t("dashboard.kpi.add")):
     k_col1, k_col2, k_col3 = st.columns(3)
     with k_col1:
         new_kpi_col = st.selectbox(t("dashboard.kpi.col"), all_cols, key="new_kpi_col")
@@ -148,7 +148,7 @@ st.divider()
 # --------------------------------------------------------------------------- #
 # 3. Visualizations Grid (2 Columns)
 # --------------------------------------------------------------------------- #
-st.subheader(f"🖼️ {t('dashboard.charts.title')}")
+st.subheader(t("dashboard.charts.title"))
 
 if not chart_specs:
     st.info(t("dashboard.charts.empty"))
@@ -161,7 +161,7 @@ else:
                 with head_c:
                     st.markdown(f"**{c_spec.title or c_spec.chart_type.title()}**")
                 with del_c:
-                    if st.button("🗑️", key=f"del_chart_{idx}", help=t("dashboard.charts.remove")):
+                    if st.button("Remove", key=f"del_chart_{idx}", help=t("dashboard.charts.remove")):
                         chart_specs.pop(idx)
                         st.session_state["charts"] = [c.to_dict() for c in chart_specs]
                         st.rerun()
@@ -182,12 +182,12 @@ dash_spec = DashboardSpec(
     recipe=get_recipe(),
 )
 
-st.markdown(f"**💾 {t('dashboard.toolbar.save')} & Export**")
+st.markdown(f"**{t('dashboard.toolbar.save')} & Export**")
 tb_col1, tb_col2, tb_col3, tb_col4 = st.columns(4)
 
 with tb_col1:
     st.download_button(
-        label=f"💾 {t('dashboard.toolbar.save')}",
+        label=t("dashboard.toolbar.save"),
         data=dash_spec.to_json(),
         file_name=f"{dataset_name.split('.')[0]}_dashboard.pybi.json",
         mime="application/json",
@@ -197,7 +197,7 @@ with tb_col1:
 with tb_col2:
     html_report = generate_html_report(dash_spec, filtered_df, dataset_name)
     st.download_button(
-        label=f"🌐 {t('dashboard.toolbar.export_html')}",
+        label=t("dashboard.toolbar.export_html"),
         data=html_report.encode("utf-8"),
         file_name=f"{dataset_name.split('.')[0]}_report.html",
         mime="text/html",
@@ -207,7 +207,7 @@ with tb_col2:
 with tb_col3:
     csv_bytes = filtered_df.to_csv(index=False).encode("utf-8")
     st.download_button(
-        label=f"📄 {t('dashboard.toolbar.export_csv')}",
+        label=t("dashboard.toolbar.export_csv"),
         data=csv_bytes,
         file_name=f"{dataset_name.split('.')[0]}_filtered.csv",
         mime="text/csv",

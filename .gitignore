@@ -24,3 +24,8 @@ Icon?
 
 # User exports produced while using the app
 exports/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/

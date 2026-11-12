@@ -9,21 +9,8 @@ from core.recommender import recommend_charts
 from i18n import t
 from ui.state import flash, get_profiles, get_working_df, has_data, show_flash
 
-CHART_ICONS = {
-    "bar": "📊",
-    "line": "📈",
-    "area": "📉",
-    "scatter": "🫧",
-    "histogram": "📶",
-    "box": "📦",
-    "pie": "🥧",
-    "donut": "🍩",
-    "heatmap": "🗺️",
-    "treemap": "🧱",
-}
 
-
-st.title(f"📊 {t('visualize.title')}")
+st.title(t("visualize.title"))
 st.caption(t("visualize.subtitle"))
 show_flash()
 
@@ -50,7 +37,7 @@ tab_rec, tab_build, tab_nlq = st.tabs([
 # TAB 1: SMART RECOMMENDER
 # --------------------------------------------------------------------------- #
 with tab_rec:
-    st.markdown(f"**🎯 {t('visualize.recommender.pick')}**")
+    st.markdown(f"**{t('visualize.recommender.pick')}**")
     selected_cols = st.multiselect(
         "Columns",
         options=all_cols,
@@ -68,11 +55,10 @@ with tab_rec:
             with st.container(border=True):
                 head_col, score_col = st.columns([0.8, 0.2])
                 with head_col:
-                    icon = CHART_ICONS.get(rec.chart_type, "📊")
-                    st.markdown(f"#### {icon} {rec.title}")
+                    st.markdown(f"<span class='badge badge-neutral'>{rec.chart_type.upper()}</span> **{rec.title}**", unsafe_allow_html=True)
                     st.caption(rec.reason_text)
                 with score_col:
-                    st.markdown(f"**⭐ {rec.score}/100**")
+                    st.markdown(f"**{rec.score}/100**")
 
                 # Render thumbnail chart
                 fig = build_chart(rec.spec, df)
@@ -81,7 +67,7 @@ with tab_rec:
                 # Actions
                 btn_load, btn_pin = st.columns([0.5, 0.5])
                 with btn_load:
-                    if st.button(f"✏️ {t('visualize.recommender.load')}", key=f"load_rec_{idx}", use_container_width=True):
+                    if st.button(t("visualize.recommender.load"), key=f"load_rec_{idx}", use_container_width=True):
                         st.session_state["builder_chart_type"] = rec.spec.chart_type
                         st.session_state["builder_x"] = rec.spec.x
                         st.session_state["builder_y"] = rec.spec.y
@@ -91,7 +77,7 @@ with tab_rec:
                         flash(f"Loaded '{rec.title}' into Builder tab!", "info")
                         st.rerun()
                 with btn_pin:
-                    if st.button(f"📌 {t('visualize.builder.pin')}", key=f"pin_rec_{idx}", use_container_width=True):
+                    if st.button(t("visualize.builder.pin"), key=f"pin_rec_{idx}", use_container_width=True):
                         charts = st.session_state.get("charts", [])
                         charts.append(rec.spec.to_dict())
                         st.session_state["charts"] = charts
@@ -107,7 +93,7 @@ with tab_build:
 
     with col_controls:
         with st.container(border=True):
-            st.markdown(f"**⚙️ {t('visualize.tab.builder')}**")
+            st.markdown(f"**{t('visualize.tab.builder')}**")
 
             # Chart type
             default_type = st.session_state.get("builder_chart_type", "bar")
@@ -116,7 +102,7 @@ with tab_build:
                 t("visualize.builder.chart_type"),
                 CHART_TYPES,
                 index=c_type_idx,
-                format_func=lambda ct: f"{CHART_ICONS.get(ct, '')} {t(f'chart.{ct}')}",
+                format_func=lambda ct: t(f"chart.{ct}"),
                 key="ctrl_type",
             )
 
@@ -181,7 +167,7 @@ with tab_build:
         # Action buttons
         btn_c1, btn_c2 = st.columns(2)
         with btn_c1:
-            if st.button(f"📌 {t('visualize.builder.pin')}", use_container_width=True, key="btn_pin_manual"):
+            if st.button(t("visualize.builder.pin"), use_container_width=True, key="btn_pin_manual"):
                 charts = st.session_state.get("charts", [])
                 charts.append(spec.to_dict())
                 st.session_state["charts"] = charts
@@ -191,7 +177,7 @@ with tab_build:
         with btn_c2:
             html_bytes = fig.to_html(include_plotlyjs="cdn").encode("utf-8")
             st.download_button(
-                label=f"🌐 {t('visualize.builder.export_html')}",
+                label=t("visualize.builder.export_html"),
                 data=html_bytes,
                 file_name=f"{c_type}_chart.html",
                 mime="text/html",
@@ -204,7 +190,7 @@ with tab_build:
 with tab_nlq:
     from core.nlq import query_to_chart
 
-    st.markdown(f"**💬 {t('visualize.tab.nlq')}**")
+    st.markdown(f"**{t('visualize.tab.nlq')}**")
     st.caption(t("visualize.nlq.prompt"))
 
     nlq_input = st.text_input(
@@ -213,7 +199,7 @@ with tab_nlq:
         key="nlq_text_input",
         label_visibility="collapsed",
     )
-    if st.button(f"🔍 {t('visualize.nlq.btn')}", key="btn_nlq_run"):
+    if st.button(t("visualize.nlq.btn"), key="btn_nlq_run"):
         if nlq_input:
             res = query_to_chart(nlq_input, df, profiles)
             if res.success and res.spec:
@@ -234,7 +220,7 @@ with tab_nlq:
 
         pin_col, code_col = st.columns([0.3, 0.7])
         with pin_col:
-            if st.button(f"📌 {t('visualize.builder.pin')}", key="btn_pin_nlq", use_container_width=True):
+            if st.button(t("visualize.builder.pin"), key="btn_pin_nlq", use_container_width=True):
                 charts = st.session_state.get("charts", [])
                 charts.append(nlq_spec.to_dict())
                 st.session_state["charts"] = charts

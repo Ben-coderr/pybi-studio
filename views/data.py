@@ -17,11 +17,8 @@ SAMPLE_DIR = Path(__file__).resolve().parent.parent / "sample_data"
 SAMPLES = ["sales", "students", "sensors"]
 SEPARATORS = {"auto": None, "comma": ",", "semicolon": ";", "tab": "\t", "pipe": "|"}
 ENCODING_CHOICES = ["auto", "utf-8", "cp1252", "latin-1"]
-TYPE_ICONS = {"numeric": "🔢", "categorical": "🏷️", "datetime": "📅", "boolean": "✅", "id": "🆔", "text": "📝"}
-
-
 def type_label(sem: str) -> str:
-    return f"{TYPE_ICONS[sem]} {t(f'type.{sem}')}"
+    return t(f"type.{sem}")
 
 
 def try_load(raw: bytes, name: str, **options) -> None:
@@ -42,7 +39,7 @@ def try_load(raw: bytes, name: str, **options) -> None:
 # --------------------------------------------------------------------------- #
 # 1. Choose a source
 # --------------------------------------------------------------------------- #
-st.title(f"📥 {t('nav.data')}")
+st.title(t("nav.data"))
 st.caption(t("data.subtitle"))
 show_flash()
 

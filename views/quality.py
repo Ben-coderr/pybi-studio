@@ -10,18 +10,8 @@ from core.quality import assess_quality
 from i18n import t
 from ui.state import flash, get_profiles, get_typed_df, has_data, show_flash
 
-TYPE_ICONS = {
-    "numeric": "🔢",
-    "categorical": "🏷️",
-    "datetime": "📅",
-    "boolean": "✅",
-    "id": "🆔",
-    "text": "📝",
-}
-SEVERITY_ICONS = {"high": "🔴", "medium": "🟡", "low": "🔵"}
 
-
-st.title(f"🩺 {t('quality.title')}")
+st.title(t("quality.title"))
 st.caption(t("quality.subtitle"))
 show_flash()
 
@@ -41,19 +31,13 @@ report = assess_quality(df, profiles, failures)
 # 1. Health Score & Sub-scores
 # --------------------------------------------------------------------------- #
 score = report.health_score
-if score >= 80:
-    badge = "🟢"
-elif score >= 50:
-    badge = "🟡"
-else:
-    badge = "🔴"
 
 col_score, col_comp, col_uniq, col_valid, col_cons = st.columns(5)
 with col_score:
     with st.container(border=True):
         st.metric(
             t("quality.score.title"),
-            f"{badge} {score}/100",
+            f"{score}/100",
             help=t("quality.score.help"),
         )
 with col_comp:
@@ -74,7 +58,7 @@ st.divider()
 # --------------------------------------------------------------------------- #
 # 2. Missing Values Overview
 # --------------------------------------------------------------------------- #
-st.subheader(f"📊 {t('quality.heatmap.title')}")
+st.subheader(t("quality.heatmap.title"))
 
 cols_with_missing = [c for c in report.columns.values() if c.n_missing > 0]
 if not cols_with_missing:
@@ -112,23 +96,21 @@ st.divider()
 # --------------------------------------------------------------------------- #
 # 3. Actionable Suggestions (1-Click Recipe Integration)
 # --------------------------------------------------------------------------- #
-st.subheader(f"💡 {t('quality.suggestions.title')}")
+st.subheader(t("quality.suggestions.title"))
 
 if not report.suggestions:
     st.success(t("quality.suggestions.clean"))
 else:
     for sug in report.suggestions:
         with st.container(border=True):
-            col_icon, col_desc, col_btn = st.columns([0.08, 0.67, 0.25])
-            with col_icon:
-                st.markdown(f"### {SEVERITY_ICONS.get(sug.severity, '⚪')}")
+            col_desc, col_btn = st.columns([0.75, 0.25])
             with col_desc:
                 title_text = t(sug.title_key, **sug.message_kwargs)
                 desc_text = t(sug.message_key, **sug.message_kwargs)
-                st.markdown(f"**{title_text}**")
+                st.markdown(f"<span class='badge badge-{sug.severity}'>{sug.severity.upper()}</span> **{title_text}**", unsafe_allow_html=True)
                 st.caption(desc_text)
             with col_btn:
-                if st.button(f"⚡ {t('quality.suggestions.apply')}", key=f"sug_btn_{sug.id}", use_container_width=True):
+                if st.button(t("quality.suggestions.apply"), key=f"sug_btn_{sug.id}", use_container_width=True):
                     recipe = st.session_state.get("recipe", [])
                     recipe.append(sug.action_params)
                     st.session_state["recipe"] = recipe
@@ -140,12 +122,12 @@ st.divider()
 # --------------------------------------------------------------------------- #
 # 4. Column Health Detail Table
 # --------------------------------------------------------------------------- #
-st.subheader(f"📋 {t('quality.table.title')}")
+st.subheader(t("quality.table.title"))
 
 table_rows = []
 for col_name, cq in report.columns.items():
     type_name = cq.sem_type.value if hasattr(cq.sem_type, "value") else str(cq.sem_type)
-    type_str = f"{TYPE_ICONS.get(type_name, '')} {t(f'type.{type_name}')}"
+    type_str = t(f"type.{type_name}")
 
     # Summary stats formatting
     if cq.sem_type == SemType.NUMERIC:

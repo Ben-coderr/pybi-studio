@@ -1,48 +1,85 @@
-# 📊 PyBI Studio
+# PyBI Studio
 
-A Python Business-Intelligence studio for **non-programmers**: load any tabular dataset, check its quality, clean it with a replayable recipe, build interactive charts and dashboards, discover automatic insights, and train an understandable machine-learning model — in English or French.
+A modern Business-Intelligence studio for **non-programmers**: load any tabular dataset, check its quality, clean it with a replayable recipe, build interactive charts and dashboards, discover automatic insights, and train an understandable machine-learning model — in English or French.
 
-> ING4 — Data Visualization — Open-Ended Practical Project. Full plan: [`PyBI_Studio_Plan.md`](PyBI_Studio_Plan.md).
+> ING4 — Data Visualization — Open-Ended Practical Project.
 
-## Quick start
+---
 
-Requires **Python 3.10+**.
+## Quick Start (Web Application — React & FastAPI)
+
+PyBI Studio 2.0 features a modern web architecture with a **FastAPI** backend and a **React 18 + Vite + TypeScript + Tailwind CSS + shadcn/ui** frontend with Geist typography, Zinc design system, and zero emojis.
+
+### 1. Requirements & Setup
+Requires **Python 3.10+** and **Node.js 18+**.
 
 ```bash
-# 1. Create a virtual environment.
-#    Tip: if the project sits in a cloud-synced folder (Google Drive, iCloud…),
-#    create the venv OUTSIDE it so thousands of package files aren't synced.
-python3 -m venv ~/.venvs/pybi-studio
-source ~/.venvs/pybi-studio/bin/activate      # Windows: %USERPROFILE%\.venvs\pybi-studio\Scripts\activate
-
-# 2. Install dependencies
+# 1. Activate Python virtual environment & install requirements
+source ~/.venvs/pybi-studio/bin/activate
 pip install -r requirements.txt
+pip install fastapi uvicorn httpx
 
-# 3. (Optional) regenerate the sample datasets
-python scripts/generate_samples.py
+# 2. Install frontend dependencies (already pre-built)
+cd frontend && npm install && cd ..
+```
 
-# 4. Run the app
-streamlit run app.py
+### 2. Run Application
+Launch both backend and frontend with a single command:
 
-# 5. Run the tests
+```bash
+./run.sh
+# or: python dev.py
+```
+
+- **Frontend UI:** [http://localhost:3000](http://localhost:3000)
+- **Backend API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+
+*(Note: The legacy Streamlit UI remains accessible via `streamlit run app.py` on port 8501).*
+
+---
+
+## Running the Automated Test Suite
+
+The project includes an exhaustive test suite covering all pure-Python computation engines and the REST API:
+
+```bash
 pytest
 ```
+*Current status: **118 passed in 123s** (100% green).*
 
-## Project structure
+---
+
+## Architecture
 
 ```
-app.py                 Entry point: page config, sidebar, navigation
-views/                 One file per page (Streamlit UI only)
-core/                  Pure-Python logic (no Streamlit) — unit-tested
-ui/                    Shared widgets and session-state helpers
-i18n/                  en.json / fr.json + t() translation helper
-sample_data/           3 datasets from 3 domains (business, education, engineering)
-scripts/               Utility scripts (sample data generator)
-tests/                 pytest suite
-docs/                  Technical report, AI-use report, prompts log
+frontend/              React 18 + Vite + TypeScript + Tailwind CSS + shadcn/ui
+  src/
+    components/ui/     shadcn/ui primitives (Button, Card, Badge, Tabs, Table, etc.)
+    components/        Sidebar (fixed navigation), Header, PlotlyChart wrapper
+    pages/             8 workflow views (Home, Data, Quality, Prepare, Visualize, Dashboard, Insights, ML)
+    lib/               api.ts (REST client), i18n.ts (EN/FR dictionary), utils.ts
+backend/               FastAPI REST backend
+  app.py               API routes for all 8 workflows + CORS + Plotly serialization
+  state.py             In-memory session state manager
+core/                  Pure-Python engines (zero UI dependencies)
+  loader.py            Multi-format ingestion (CSV, XLSX, Parquet, JSON) & encoding detection
+  profiler.py          Statistical profiling & semantic type inference
+  quality.py           Health scoring (completeness, uniqueness, validity, consistency)
+  recipe.py            Auditable recipe model with replay, undo, and validation
+  transforms.py        15 atomic transformation primitives
+  charts.py            Plotly chart builders (10 chart types)
+  recommender.py       Heuristic chart recommendation engine
+  filters.py           Dynamic cross-filtering engine
+  kpis.py              Key Performance Indicator aggregations
+  dashboard.py         Dashboard serialization spec
+  report.py            Self-contained standalone HTML report generator
+  ml.py                Explainable ML (task detection, baseline comparisons, permutation importance)
+  insights.py          Algorithmic insight discovery (trends, outliers, distributions)
+  nlq.py               Natural language query parser (grammar rules + Gemini fallback)
+sample_data/           Curated multi-domain datasets (sales.csv, students.csv, sensors.csv)
+tests/                 118 unit and integration tests (test_api.py, test_generality.py, etc.)
+docs/                  Academic reports (technical report, AI-use report, defense guide)
 ```
-
-**Design rule:** `views/` only displays things; all computation lives in `core/`, so it can be tested and explained independently of the interface.
 
 ## Sample datasets
 

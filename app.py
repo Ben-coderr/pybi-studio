@@ -11,7 +11,7 @@ from i18n import t
 from ui.components import dataset_status, language_selector
 from ui.state import init_state
 
-st.set_page_config(page_title="PyBI Studio", page_icon="📊", layout="wide")
+st.set_page_config(page_title="PyBI Studio", layout="wide", initial_sidebar_state="expanded")
 init_state()
 
 # Load custom CSS
@@ -23,19 +23,19 @@ except Exception:
     pass
 
 # Sidebar first: the language must be known before page titles are translated.
-st.sidebar.title(f"📊 {t('app.name')}")
+st.sidebar.markdown(f"<div class='app-brand'>{t('app.name')}</div>", unsafe_allow_html=True)
 language_selector()
 
 # (file, translation key, icon) — the order here is the order of the workflow.
 PAGES = [
-    ("views/home.py", "nav.home", "🏠"),
-    ("views/data.py", "nav.data", "📥"),
-    ("views/quality.py", "nav.quality", "🩺"),
-    ("views/prepare.py", "nav.prepare", "🧹"),
-    ("views/visualize.py", "nav.visualize", "📊"),
-    ("views/dashboard.py", "nav.dashboard", "🧭"),
-    ("views/insights.py", "nav.insights", "💡"),
-    ("views/ml.py", "nav.ml", "🤖"),
+    ("views/home.py", "nav.home", ":material/home:"),
+    ("views/data.py", "nav.data", ":material/database:"),
+    ("views/quality.py", "nav.quality", ":material/health_and_safety:"),
+    ("views/prepare.py", "nav.prepare", ":material/tune:"),
+    ("views/visualize.py", "nav.visualize", ":material/bar_chart:"),
+    ("views/dashboard.py", "nav.dashboard", ":material/dashboard:"),
+    ("views/insights.py", "nav.insights", ":material/insights:"),
+    ("views/ml.py", "nav.ml", ":material/psychology:"),
 ]
 
 navigation = st.navigation(

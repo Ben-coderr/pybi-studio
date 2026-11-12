@@ -99,7 +99,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <body>
   <div class="header">
     <div>
-      <h1>📊 {{ dashboard_name }}</h1>
+      <h1>{{ dashboard_name }}</h1>
       <p>Dataset: <strong>{{ dataset_name }}</strong> • {{ row_count }} rows × {{ col_count }} columns</p>
     </div>
     <div style="text-align: right;">

@@ -12,20 +12,6 @@ from core.recipe import Recipe, Step
 from i18n import t
 from ui.state import flash, get_profiles, get_recipe, get_typed_df, get_working_df, has_data, set_recipe, show_flash
 
-OP_ICONS = {
-    "drop_na": "🧹",
-    "fill_na": "🩹",
-    "drop_duplicates": "🔁",
-    "rename_column": "✏️",
-    "drop_columns": "🗑️",
-    "cast_type": "🏷️",
-    "filter_rows": "🔍",
-    "cap_outliers": "✂️",
-    "derive_column": "🧮",
-    "bin_column": "📦",
-    "extract_date_parts": "📅",
-}
-
 
 def format_step_desc(step: Step) -> str:
     """Format step parameters into a human-readable sentence."""
@@ -57,7 +43,7 @@ def format_step_desc(step: Step) -> str:
     return f"{op}: {p}"
 
 
-st.title(f"🧹 {t('prepare.title')}")
+st.title(t("prepare.title"))
 st.caption(t("prepare.subtitle"))
 show_flash()
 
@@ -109,7 +95,7 @@ col_timeline, col_builder = st.columns([0.55, 0.45], gap="large")
 
 # --- LEFT: RECIPE TIMELINE ---
 with col_timeline:
-    st.subheader(f"📜 {t('prepare.timeline.title')}")
+    st.subheader(t("prepare.timeline.title"))
 
     if not recipe.steps:
         st.info(t("prepare.timeline.empty"))
@@ -117,12 +103,10 @@ with col_timeline:
         for idx, step in enumerate(recipe.steps):
             res = result_map.get(step.id)
             with st.container(border=True):
-                c_icon, c_content, c_actions = st.columns([0.1, 0.65, 0.25])
-                with c_icon:
-                    st.markdown(f"### {OP_ICONS.get(step.op, '⚙️')}")
+                c_content, c_actions = st.columns([0.72, 0.28])
                 with c_content:
                     op_title = t(f"prepare.op.{step.op}") if f"prepare.op.{step.op}" in t("prepare.op.drop_na") else step.op
-                    st.markdown(f"**{idx + 1}. {op_title}**")
+                    st.markdown(f"<span class='badge badge-neutral'>{step.op.replace('_', ' ').upper()}</span> **{idx + 1}. {op_title}**", unsafe_allow_html=True)
                     st.caption(format_step_desc(step))
                     if res:
                         if res.success:
@@ -140,17 +124,17 @@ with col_timeline:
                     # Move up / down / delete buttons
                     b_up, b_down, b_del = st.columns(3)
                     with b_up:
-                        if st.button("⬆️", key=f"up_{step.id}", disabled=(idx == 0)):
+                        if st.button("Up", key=f"up_{step.id}", disabled=(idx == 0)):
                             recipe.move_step(step.id, -1)
                             set_recipe(recipe)
                             st.rerun()
                     with b_down:
-                        if st.button("⬇️", key=f"down_{step.id}", disabled=(idx == len(recipe.steps) - 1)):
+                        if st.button("Down", key=f"down_{step.id}", disabled=(idx == len(recipe.steps) - 1)):
                             recipe.move_step(step.id, 1)
                             set_recipe(recipe)
                             st.rerun()
                     with b_del:
-                        if st.button("🗑️", key=f"del_{step.id}"):
+                        if st.button("Del", key=f"del_{step.id}"):
                             recipe.remove_step(step.id)
                             set_recipe(recipe)
                             st.rerun()
@@ -158,23 +142,23 @@ with col_timeline:
         # Recipe action bar
         bar_col1, bar_col2 = st.columns(2)
         with bar_col1:
-            if st.button(f"↩️ {t('prepare.timeline.undo')}", use_container_width=True):
+            if st.button(t("prepare.timeline.undo"), use_container_width=True):
                 recipe.undo()
                 set_recipe(recipe)
                 st.rerun()
         with bar_col2:
-            if st.button(f"🗑️ {t('prepare.timeline.clear')}", use_container_width=True):
+            if st.button(t("prepare.timeline.clear"), use_container_width=True):
                 recipe.steps.clear()
                 set_recipe(recipe)
                 st.rerun()
 
     # Export & Import Recipe JSON
     st.markdown("---")
-    st.markdown(f"**💾 {t('prepare.timeline.export')} / {t('prepare.timeline.import')}**")
+    st.markdown(f"**{t('prepare.timeline.export')} / {t('prepare.timeline.import')}**")
     exp_col, imp_col = st.columns(2)
     with exp_col:
         st.download_button(
-            label=f"📥 {t('prepare.timeline.export')}",
+            label=t("prepare.timeline.export"),
             data=recipe.to_json(),
             file_name="cleaning_recipe.pybi.json",
             mime="application/json",
@@ -200,7 +184,7 @@ with col_timeline:
 
 # --- RIGHT: TRANSFORM BUILDER ---
 with col_builder:
-    st.subheader(f"🛠️ {t('prepare.builder.title')}")
+    st.subheader(t("prepare.builder.title"))
 
     all_cols = list(working_df.columns)
     num_cols = [c for c in all_cols if pd.api.types.is_numeric_dtype(working_df[c])]
@@ -216,7 +200,7 @@ with col_builder:
 
     # TAB 1: MISSING & DUPES
     with tab_missing:
-        st.markdown(f"**🩹 {t('prepare.op.fill_na')}**")
+        st.markdown(f"**{t('prepare.op.fill_na')}**")
         fill_col = st.selectbox("Column to fill", all_cols, key="fill_col")
         fill_strat = st.selectbox("Strategy", ["median", "mean", "mode", "constant", "ffill", "bfill"], key="fill_strat")
         fill_val_input = ""
@@ -232,7 +216,7 @@ with col_builder:
             st.rerun()
 
         st.divider()
-        st.markdown(f"**🧹 {t('prepare.op.drop_na')}**")
+        st.markdown(f"**{t('prepare.op.drop_na')}**")
         drop_cols_sel = st.multiselect("Columns (leave empty for any column)", all_cols, key="drop_na_cols")
         if st.button(f"{t('prepare.btn.add')} (Drop NA)", key="btn_add_drop_na", use_container_width=True):
             recipe.add_step("drop_na", {"columns": drop_cols_sel, "how": "any"})
@@ -241,7 +225,7 @@ with col_builder:
             st.rerun()
 
         st.divider()
-        st.markdown(f"**🔁 {t('prepare.op.drop_duplicates')}**")
+        st.markdown(f"**{t('prepare.op.drop_duplicates')}**")
         if st.button(f"{t('prepare.btn.add')} (Deduplicate)", key="btn_add_dedupe", use_container_width=True):
             recipe.add_step("drop_duplicates", {})
             set_recipe(recipe)
@@ -250,7 +234,7 @@ with col_builder:
 
     # TAB 2: FILTER ROWS
     with tab_filt:
-        st.markdown(f"**🔍 {t('prepare.op.filter_rows')}**")
+        st.markdown(f"**{t('prepare.op.filter_rows')}**")
         f_col = st.selectbox("Column", all_cols, key="filt_col")
         f_op = st.selectbox("Operator", ["==", "!=", ">", "<", ">=", "<=", "contains", "not_contains", "in", "is_null", "not_null"], key="filt_op")
         f_val = ""
@@ -264,7 +248,7 @@ with col_builder:
 
     # TAB 3: COLUMNS & TYPES
     with tab_cols:
-        st.markdown(f"**✏️ {t('prepare.op.rename_column')}**")
+        st.markdown(f"**{t('prepare.op.rename_column')}**")
         r_old = st.selectbox("Column to rename", all_cols, key="ren_old")
         r_new = st.text_input("New name", key="ren_new")
         if st.button(f"{t('prepare.btn.add')} (Rename)", key="btn_add_ren", use_container_width=True):
@@ -275,7 +259,7 @@ with col_builder:
                 st.rerun()
 
         st.divider()
-        st.markdown(f"**🗑️ {t('prepare.op.drop_columns')}**")
+        st.markdown(f"**{t('prepare.op.drop_columns')}**")
         cols_to_drop = st.multiselect("Columns to remove", all_cols, key="drop_cols_sel")
         if st.button(f"{t('prepare.btn.add')} (Drop Columns)", key="btn_add_drop_cols", use_container_width=True):
             if cols_to_drop:
@@ -285,7 +269,7 @@ with col_builder:
                 st.rerun()
 
         st.divider()
-        st.markdown(f"**🏷️ {t('prepare.op.cast_type')}**")
+        st.markdown(f"**{t('prepare.op.cast_type')}**")
         c_col = st.selectbox("Column to cast", all_cols, key="cast_col")
         c_type = st.selectbox("Target type", ["numeric", "categorical", "datetime", "boolean", "text"], key="cast_type")
         if st.button(f"{t('prepare.btn.add')} (Cast)", key="btn_add_cast", use_container_width=True):
@@ -296,7 +280,7 @@ with col_builder:
 
     # TAB 4: OUTLIERS & BINS
     with tab_outl:
-        st.markdown(f"**✂️ {t('prepare.op.cap_outliers')}**")
+        st.markdown(f"**{t('prepare.op.cap_outliers')}**")
         if not num_cols:
             st.caption("No numeric columns available.")
         else:
@@ -310,7 +294,7 @@ with col_builder:
                 st.rerun()
 
         st.divider()
-        st.markdown(f"**📦 {t('prepare.op.bin_column')}**")
+        st.markdown(f"**{t('prepare.op.bin_column')}**")
         if num_cols:
             b_col = st.selectbox("Column to bin", num_cols, key="bin_col")
             b_new = st.text_input("New binned column name", value=f"{b_col}_bin", key="bin_new")
@@ -324,7 +308,7 @@ with col_builder:
 
     # TAB 5: FORMULAS & DATES
     with tab_calc:
-        st.markdown(f"**🧮 {t('prepare.op.derive_column')}**")
+        st.markdown(f"**{t('prepare.op.derive_column')}**")
         d_new = st.text_input("New column name", key="der_new")
         d_form = st.text_input("Formula (e.g. price * quantity)", key="der_form")
         st.caption("Allowed operators: + - * / % **")
@@ -336,7 +320,7 @@ with col_builder:
                 st.rerun()
 
         st.divider()
-        st.markdown(f"**📅 {t('prepare.op.extract_date_parts')}**")
+        st.markdown(f"**{t('prepare.op.extract_date_parts')}**")
         if not date_cols:
             st.caption("No datetime columns detected. Cast a date column in 'Columns & Types' first.")
         else:
@@ -352,6 +336,6 @@ with col_builder:
 # 3. Prepared Data Preview
 # --------------------------------------------------------------------------- #
 st.divider()
-st.subheader(f"👁️ {t('prepare.preview.title')}")
+st.subheader(t("prepare.preview.title"))
 st.caption(t("prepare.preview.showing", n=min(15, len(working_df)), total=len(working_df)))
 st.dataframe(working_df.head(15), use_container_width=True)
