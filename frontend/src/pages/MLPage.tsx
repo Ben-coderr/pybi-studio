@@ -212,14 +212,37 @@ export function MLPage({ lang, onNavigate }: MLPageProps) {
       </div>
 
       {/* Configuration Grid */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Model Configuration</CardTitle>
-          <CardDescription className="text-xs">
-            Configure target, features, and model algorithm.
-          </CardDescription>
+      <Card className="shadow-xs">
+        <CardHeader className="pb-3 border-b border-zinc-100 dark:border-zinc-800">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <CardTitle className="text-sm">Model Studio</CardTitle>
+              <CardDescription className="text-xs">
+                Configure target, select features, choose algorithm, and train.
+              </CardDescription>
+            </div>
+
+            {/* Stepper indicators */}
+            <div className="flex items-center space-x-1.5 text-[11px] font-medium text-zinc-400">
+              <span className={`px-2 py-0.5 rounded-full ${targetCol ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "bg-zinc-100 dark:bg-zinc-800"}`}>
+                1. Target
+              </span>
+              <span>→</span>
+              <span className={`px-2 py-0.5 rounded-full ${selectedFeatures.length > 0 ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "bg-zinc-100 dark:bg-zinc-800"}`}>
+                2. Features ({selectedFeatures.length})
+              </span>
+              <span>→</span>
+              <span className="px-2 py-0.5 rounded-full bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
+                3. Algorithm
+              </span>
+              <span>→</span>
+              <span className={`px-2 py-0.5 rounded-full ${trainResult ? "bg-emerald-600 text-white" : "bg-zinc-100 dark:bg-zinc-800"}`}>
+                4. Evaluation
+              </span>
+            </div>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 pt-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Step 1: Target Variable */}
             <div>

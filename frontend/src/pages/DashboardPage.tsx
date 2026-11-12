@@ -354,23 +354,26 @@ export function DashboardPage({ lang, onNavigate }: DashboardPageProps) {
         {dashboard?.kpis && dashboard.kpis.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {dashboard.kpis.map((kpi, idx) => (
-              <Card key={idx} className="relative group p-4 flex flex-col justify-between">
+              <Card
+                key={idx}
+                className="relative group p-4 flex flex-col justify-between border-l-4 border-l-zinc-900 dark:border-l-zinc-100 shadow-xs hover:shadow-md transition-all"
+              >
                 <button
                   onClick={() => handleRemoveKPI(idx)}
-                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-zinc-400 hover:text-rose-500"
+                  className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                   title="Remove KPI"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
-                <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate pr-5">
+                <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate pr-6">
                   {kpi.title}
                 </div>
                 <div className="mt-2 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
                   {kpi.formatted}
                 </div>
-                <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-400 font-mono">
-                  <span>{kpi.spec.column}</span>
-                  <Badge variant="outline" className="text-[9px] uppercase px-1 py-0">
+                <div className="mt-3 flex items-center justify-between text-[10px] text-zinc-400 font-mono pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                  <span className="truncate max-w-[120px]">{kpi.spec.column}</span>
+                  <Badge variant="secondary" className="text-[9px] uppercase font-mono px-1.5 py-0">
                     {kpi.agg}
                   </Badge>
                 </div>
