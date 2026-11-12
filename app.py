@@ -14,6 +14,14 @@ from ui.state import init_state
 st.set_page_config(page_title="PyBI Studio", page_icon="📊", layout="wide")
 init_state()
 
+# Load custom CSS
+css_file = "assets/style.css"
+try:
+    with open(css_file, encoding="utf-8") as f:
+        st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
+except Exception:
+    pass
+
 # Sidebar first: the language must be known before page titles are translated.
 st.sidebar.title(f"📊 {t('app.name')}")
 language_selector()

@@ -16,6 +16,7 @@ import streamlit as st
 
 from core.loader import LoadReport
 from core.profiler import ColumnProfile, apply_types, profile_dataframe
+from core.recipe import Recipe, Step, StepExecutionResult
 from i18n import DEFAULT_LANG
 
 # key -> factory for its default value (factories avoid sharing mutable objects)
@@ -85,6 +86,41 @@ def get_typed_df() -> tuple[pd.DataFrame | None, dict[str, int]]:
         return None, {}
     date_formats = tuple((p.name, p.date_format) for p in get_profiles())
     return _typed(df, st.session_state["dataset_id"], tuple(st.session_state["column_types"].items()), date_formats)
+
+
+def get_recipe() -> Recipe:
+    """Retrieve the current cleaning recipe, normalizing legacy dict items."""
+    raw = st.session_state.get("recipe", [])
+    if isinstance(raw, Recipe):
+        return raw
+
+    steps: list[Step] = []
+    for item in raw:
+        if isinstance(item, Step):
+            steps.append(item)
+        elif isinstance(item, dict):
+            if "op" in item and "params" not in item:
+                op = item["op"]
+                params = {k: v for k, v in item.items() if k != "op"}
+                steps.append(Step(op=op, params=params))
+            else:
+                steps.append(Step.from_dict(item))
+    recipe = Recipe(steps=steps)
+    st.session_state["recipe"] = recipe
+    return recipe
+
+
+def set_recipe(recipe: Recipe) -> None:
+    st.session_state["recipe"] = recipe
+
+
+def get_working_df() -> tuple[pd.DataFrame | None, list[StepExecutionResult]]:
+    """Typed data with the active cleaning recipe applied."""
+    typed_df, _ = get_typed_df()
+    if typed_df is None:
+        return None, []
+    recipe = get_recipe()
+    return recipe.apply(typed_df)
 
 
 def flash(message: str, kind: str = "success") -> None:

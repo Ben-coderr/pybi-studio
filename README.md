@@ -56,11 +56,21 @@ docs/                  Technical report, AI-use report, prompts log
 
 - [x] Day 1 — scaffold, FR/EN i18n, session state, navigation, sample datasets, tests
 - [x] Day 2 — data loading (CSV/Excel/JSON/Parquet, auto-detection), semantic type profiling, Data page
-- [ ] Day 3 — quality report & health score
-- [ ] Day 4–5 — preparation recipes
-- [ ] Day 6–7 — charts & chart recommender
-- [ ] Day 8–9 — dashboard, filters, KPIs, export
-- [ ] Day 10–11 — machine learning
-- [ ] Day 12 — auto-insights
-- [ ] Day 13 — natural-language queries (optional)
-- [ ] Day 14–18 — tests, polish, reports, demo
+- [x] Day 3 — quality report & health score
+- [x] Day 4–5 — preparation recipes
+- [x] Day 6–7 — charts & chart recommender
+- [x] Day 8–9 — dashboard, filters, KPIs, export
+- [x] Day 10–11 — machine learning
+- [x] Day 12 — auto-insights
+- [x] Day 13 — natural-language queries (optional)
+- [x] Day 14 — comprehensive tests & multi-domain generality verification (108 tests passing)
+- [x] Day 15–16 — UI polish, light CSS theme, 100% i18n FR/EN key parity
+- [x] Day 17–18 — technical report, AI-use report, prompts log, oral defense rehearsal guide
+
+## Deliverables & Documentation
+
+- **Technical Report:** [`docs/technical_report.md`](docs/technical_report.md) — Architecture, problem statement, core functions, and multi-domain generality proof.
+- **AI-Use Report:** [`docs/ai_use_report.md`](docs/ai_use_report.md) — Academic AI usage synthesis, critical evaluations (kept/changed/rejected), and bug diagnostics.
+- **AI Prompts Log:** [`docs/prompts_log.md`](docs/prompts_log.md) — Verbatim prompts, LLM responses, and chronologically recorded interaction entries.
+- **Oral Defense & Demo Rehearsal Guide:** [`docs/demo_rehearsal.md`](docs/demo_rehearsal.md) — 5-minute live demonstration script, oral defense Q&A notes, and live modification cheat-sheets.
+- **Master Plan:** [`PyBI_Studio_Plan.md`](PyBI_Studio_Plan.md) — 18-day architectural plan and feature specifications.

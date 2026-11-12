@@ -1,0 +1,34 @@
+/* PyBI Studio — Custom styling */
+
+/* Metric card styling */
+div[data-testid="stMetric"] {
+    background-color: #ffffff;
+    border-radius: 8px;
+    padding: 8px 12px;
+}
+
+div[data-testid="stMetricValue"] {
+    font-weight: 700;
+    font-size: 1.6rem !important;
+}
+
+/* Bordered containers */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 10px;
+    transition: box-shadow 0.2s ease-in-out;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Tab labels */
+button[data-baseweb="tab"] {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+/* Buttons */
+button[kind="primary"] {
+    font-weight: 600;
+}

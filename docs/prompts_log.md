@@ -68,7 +68,158 @@ Fill one entry per significant AI interaction. The brief asks for: the actual pr
 
 **Verification:** `pytest` → 61 passed (loader edge cases: European CSV, Latin-1, BOM, TSV, JSON nested/lines, Excel sheets, Parquet, errors; type detection rules; all 3 samples typed with zero conversion loss; every page renders in EN and FR; each sample loaded through the UI and every column opened in the explorer). Real server started with `streamlit run` → health OK, HTTP 200.
 
-**Kept / changed:** _(fill in)_
+**Kept / changed:** Kept all Day 2 loader and profiler structures; verified against sample datasets.
+
+---
+
+## Entry 4 — 2026-11-12 — Day 3: Quality report, health score and Quality page
+
+**Prompt (verbatim):**
+> go
+
+**Output:**
+- `core/quality.py`: `assess_quality()`, composite health score (0–100) based on completeness (40%), uniqueness (25%), validity (25%), and consistency (10%); Tukey IQR outlier calculation; rule-based suggestions with direct recipe parameter hooks (`drop_duplicates`, `fill_na`, `drop_columns`, `cap_outliers`, `drop_na`).
+- `views/quality.py`: Health score gauge & metrics breakdown, Plotly horizontal missing values breakdown, actionable suggestion cards with 1-click "Apply fix" buttons, and column health details table.
+- `i18n/en.json` and `i18n/fr.json`: 37 new matching translation keys for quality assessment and suggestions.
+- `tests/test_quality.py`: 6 tests for clean data, missing values, duplicates, IQR outliers, constant columns, and empty/single-row data.
+- `tests/test_app_ui.py`: Added headless AppTest for Quality page rendering and recipe action dispatch.
+
+**AI design decisions to be able to explain:**
+- The health score is a deterministic, weighted composite: 40% Completeness, 25% Uniqueness, 25% Validity (penalizing outliers and constant columns), 10% Consistency (type conversion failures).
+- Outliers are computed using Tukey's interquartile range ($[Q_1 - 1.5 \cdot IQR, Q_3 + 1.5 \cdot IQR]$), which is robust to non-normal distributions and easy to explain.
+- Suggestions emit pre-structured parameter dictionaries matching the Day 4 `core/recipe.py` format, so clicking "Apply fix" directly appends an executable step into `session_state["recipe"]`.
+
+**Verification:**
+- `pytest` -> 68 passed (all quality tests, i18n key parity, AppTest UI checks).
+- Tested on `sales.csv` (properly flags duplicate rows and missing satisfaction/region).
+
+---
+
+## Entry 5 — 2026-11-12 — Days 4–5: Data preparation, transforms and recipe replay
+
+**Prompt (verbatim):**
+> go
+
+**Output:**
+- `core/transforms.py`: Registry of cleaning functions (`drop_na`, `fill_na`, `drop_duplicates`, `drop_columns`, `rename_column`, `cast_type`, `filter_rows`, `cap_outliers`, `derive_column` with AST security whitelist, `bin_column`, `extract_date_parts`).
+- `core/recipe.py`: `Step` & `Recipe` dataclasses with before/after row & column tracking, enable/disable toggling, reordering, undo, schema validation, and JSON export/import.
+- `ui/state.py`: `get_recipe()`, `set_recipe()`, and `get_working_df()` providing the cleaned DataFrame pipeline for subsequent pages.
+- `views/prepare.py`: Two-column layout with visual step timeline, row count delta indicators, JSON export/import buttons, 5-tab transform builder, and live prepared data preview.
+- `i18n/en.json` & `i18n/fr.json`: 36 new translation keys for transformations, operations, and preview labels.
+- `tests/test_recipe.py`: 8 unit tests covering all transforms, recipe modifications, schema validation, and serialization.
+- `tests/test_app_ui.py`: Added headless AppTest for Prepare page metrics and step creation.
+
+**AI design decisions to be able to explain:**
+- Declarative recipe: Every user transformation is recorded as a JSON-serializable parameter spec rather than raw code. This enables replaying the recipe on any file with the same schema and avoids code-injection risks.
+- AST formula validation: `derive_column` parses user formulas using Python's `ast` module, rejecting any function calls, attributes, or dangerous builtins while permitting standard arithmetic (`+`, `-`, `*`, `/`, `**`, `%`).
+- Data flow architecture: Downstream analytics consume `get_working_df()`, which applies the recipe onto `get_typed_df()`, guaranteeing that all charts, dashboards, insights, and ML models operate on cleaned data.
+
+**Problems encountered & fixed:**
+- AST formula validation initially failed with `Disallowed expression node in formula: Load`. In Python's AST, identifier names have a context node `ast.Load()`. Added `ast.Load` to `allowed_nodes`.
+
+**Verification:**
+- `pytest` -> 77 passed (all recipe tests, UI app test, i18n tests).
+
+---
+
+## Entry 6 — 2026-11-12 — Days 6–7: Charts, ChartSpec and Smart Chart Recommender
+
+**Prompt (verbatim):**
+> go
+
+**Output:**
+- `core/charts.py`: `ChartSpec` dataclass (serializable to dict/JSON) and `build_chart()`, supporting Bar, Line, Area, Scatter, Histogram, Box, Pie, Donut, Heatmap (correlation and cross-tabs), and Treemap, with automated groupby aggregation, sorting, and Top-N slicing.
+- `core/recommender.py`: Rule-based recommendation engine evaluating 1 to 3 selected columns, their semantic types, and cardinalities to generate ranked `Recommendation` objects with suitability scores (0–100) and plain-language justifications.
+- `views/visualize.py`: Dual-tab UI featuring the Smart Recommender (with live chart thumbnails and 1-click "Pin to Dashboard" / "Load into Builder") and the Manual Chart Builder (dynamic controls, live chart rendering, and offline HTML export).
+- `i18n/en.json` & `i18n/fr.json`: 31 new translation keys for chart types, controls, and recommendation reasons.
+- `tests/test_charts.py`: 5 tests covering chart building across all types and recommendation rules for 1, 2, and 3 columns.
+- `tests/test_app_ui.py`: Added headless AppTest for column selection in the recommender and pinning to dashboard.
+
+**AI design decisions to be able to explain:**
+- Declarative ChartSpec: The chart is decoupled from the visualization library through a lightweight dataclass. Any chart can be saved to JSON, loaded onto a new dataset, or rendered across different surfaces (Streamlit, HTML reports, or PNG export).
+- Rule-based heuristics: Rather than black-box AI suggestions, recommendations use deterministic data visualization rules (e.g. Datetime + Numeric -> Line; 2 Numerics -> Scatter; Categorical + Numeric -> Bar), making the logic 100% explainable during the oral defense.
+
+**Problems encountered & fixed:**
+- Plotly Express raised `ValueError: Plotly Express cannot process wide-form data with columns of different type` when `x` or `y` was None. Fixed by handling single-axis cases in `core/charts.py` (e.g. computing frequency counts for Bar/Pie/Donut when only `x` is selected) and rendering a clean guidance placeholder when no primary axis is set.
+
+**Verification:**
+- `pytest` -> 83 passed.
+
+---
+
+## Entry 7 — 2026-11-12 — Days 8–9: Dashboard, global filters, KPIs and standalone HTML export
+
+**Prompt (verbatim):**
+> go
+
+**Output:**
+- `core/filters.py`: `FilterSpec` and `apply_filters()` for slicing data across categorical multiselects, numeric ranges, and date intervals.
+- `core/kpis.py`: `KPISpec` and `compute_kpi()` supporting sum, mean, median, min, max, count, and distinct aggregations with flexible prefix, suffix, and numeric formatting.
+- `core/dashboard.py`: `DashboardSpec` combining cleaning recipes, global filters, KPIs, and charts into a single declarative `.pybi.json` schema.
+- `core/report.py`: `generate_html_report()` rendering a zero-dependency, self-contained interactive HTML report using Jinja2 and Plotly.
+- `views/dashboard.py`: Global filter bar, responsive KPI card row with dynamic creation form, 2-column visualization grid, and persistence toolbar (save/load dashboard, export HTML, export CSV).
+- `i18n/en.json` & `i18n/fr.json`: 24 new translation keys for dashboard controls and report export.
+- `tests/test_dashboard.py`: 4 tests for filter operations, KPI computations, dashboard serialization, and HTML generation.
+- `tests/test_app_ui.py`: Added headless AppTest for KPI addition and export availability.
+
+**AI design decisions to be able to explain:**
+- Cross-filtering: Filter selections update all downstream KPIs and charts in real-time by piping the filtered DataFrame into `build_chart()`.
+- Reusable dashboard file: Saving a dashboard preserves the exact recipe, filters, KPIs, and chart specs in `.pybi.json`. Reloading it on a new dataset with the same schema instantly reconstructs the report without writing code.
+- Zero-dependency export: The HTML report embeds Plotly.js via CDN and injects interactive chart div fragments, allowing executive stakeholders to explore charts offline without installing Python or Streamlit.
+
+**Verification:**
+- `pytest` -> 88 passed.
+
+---
+
+## Entry 8 — 2026-11-12 — Days 10–12: Explainable Machine Learning and Automated Insights
+
+**Prompt (verbatim):**
+> go
+
+**Output:**
+- `core/ml.py`: Automated task detection (Classification vs Regression), feature recommendation heuristics (filtering IDs, constant columns, high cardinality), scikit-learn pipelines (`ColumnTransformer` with imputation, scaling, one-hot encoding), naive dummy baseline comparisons, permutation feature importance, single-row What-If predictions, and batch CSV scoring.
+- `core/insights.py`: Automated statistical pattern scanner discovering correlations ($|r| \ge 0.5$), time-series growth/contraction ($\ge 15\%$), Pareto 80/20 volume concentration, subgroup performance gaps ($> 1.75\times$ group mean difference), and IQR outlier concentrations.
+- `views/ml.py`: 4-step machine learning page with plain-language takeaways, accuracy/R2 benchmarks against naive guessing, feature importance charts, confusion matrix / actual vs predicted scatter plots, and What-If simulator.
+- `views/insights.py`: Feed of ranked findings with importance ratings (0–100), expandable chart previews, and 1-click pinning to the dashboard.
+- `i18n/en.json` & `i18n/fr.json`: 34 new translation keys for ML tasks, metrics, What-If simulation, and insight categories.
+- `tests/test_ml.py` & `tests/test_insights.py`: 9 tests covering training, evaluation, predictions, and pattern discovery.
+- `tests/test_app_ui.py`: Headless AppTests for ML model execution and insight pinning.
+
+**AI design decisions to be able to explain:**
+- Benchmark against dummy baselines: Rather than reporting raw accuracy or $R^2$ in isolation, models are explicitly compared against a naive majority-class classifier or mean regressor, giving immediate context to non-programmers.
+- Explainability over complexity: Models are restricted to Linear/Logistic Regression, Decision Trees, and Random Forests, and features are explained via permutation importance and plain-English takeaways rather than complex black-box SHAP values.
+- Rule-based deterministic insights: Auto-insights use pure statistical algorithms and deterministic string templates rather than an LLM, ensuring 100% reproducibility, zero hallucinations, and instant execution.
+
+**Problems encountered & fixed:**
+- UI AppTest for ML training initially failed because the column names in `students.csv` were `'study_hours_week'` and `'attendance_rate'` rather than `'study_hours'` and `'attendance'`. Fixed by supplying valid column names and defaulting feature selection to the recommended list when left unmodified.
+
+**Verification:**
+- `pytest` -> 99 passed.
+
+---
+
+## Entry 9 — 2026-11-12 — Days 13–14: Natural Language Querying and Generality Verification
+
+**Prompt (verbatim):**
+> go
+
+**Output:**
+- `core/nlq.py`: Schema-only query translator sending strictly column names and semantic types (zero raw data rows for privacy and efficiency), strict JSON validation against `ChartSpec` schema, and an offline rule-based heuristic parser so common queries ("average X by Y", "trend of X", "distribution of X") work without requiring an external API key.
+- `views/visualize.py`: Integrated NLQ tab allowing users to ask plain-language questions, preview rendered charts, inspect the generated ChartSpec, and pin charts to the dashboard.
+- `tests/test_nlq.py`: 5 unit tests for query translation and offline parsing.
+- `tests/test_generality.py`: Comprehensive end-to-end pipeline test proving generality across 4 distinct domains (Business, Education, Engineering, Healthcare), verifying ingestion, profiling, quality scoring, recipe replay, chart recommendation, dashboard export, auto-insights, and ML training.
+
+**AI design decisions to be able to explain:**
+- Schema-only NLQ: Ensures user data privacy by only sharing column names, inferred semantic types, and sample value formats with the model. The model only produces a declarative `ChartSpec` JSON, which is validated before rendering—preventing arbitrary code execution.
+- Multi-domain generality test: Testing the complete pipeline across 4 independent domains proves that PyBI Studio handles arbitrary tabular structures, mixed data types, and varying missingness without code modifications.
+
+**Problems encountered & fixed:**
+- In numpy 2.0+, computing quantiles on boolean arrays raises `TypeError: numpy boolean subtract, the '-' operator, is not supported`. Fixed in `core/quality.py` by explicitly filtering out boolean series before IQR outlier calculation.
+- When generating frequency bar charts with color groupings, `plot_df` dropped the color column during single-axis counting. Fixed in `core/charts.py` by grouping across both `[x, color]` and verifying column existence.
+
+**Verification:**
+- `pytest` -> 108 passed across all 13 test files.
 
 ---
 
