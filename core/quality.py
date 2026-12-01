@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from core.profiler import ColumnProfile, SemType
@@ -64,8 +65,28 @@ class QualityReport:
     suggestions: list[QualitySuggestion] = field(default_factory=list)
 
 
+def _fmt_num(v: float) -> str:
+    """12345.678 -> '12,345.68', 1.0 -> '1' (no scientific notation in user messages)."""
+    return f"{v:,.2f}".rstrip("0").rstrip(".")
+
+
+def _tukey_bounds(values: pd.Series) -> tuple[float, float] | None:
+    q25, q75 = float(values.quantile(0.25)), float(values.quantile(0.75))
+    iqr = q75 - q25
+    if iqr == 0:
+        return None
+    return q25 - 1.5 * iqr, q75 + 1.5 * iqr
+
+
 def calculate_iqr_outliers(series: pd.Series) -> tuple[int, tuple[float, float] | None]:
-    """Calculate outlier count and bounds using Tukey's 1.5 * IQR rule."""
+    """Count outliers with Tukey's 1.5 x IQR rule, made robust to skewed data.
+
+    Prices, revenues and durations are naturally right-skewed: plain Tukey flags
+    their normal long tail (e.g. 20% of unit prices) as "outliers". For strictly
+    positive, skewed columns we also apply Tukey on the log scale and only flag
+    values that are unusual on BOTH scales, i.e. outside the wider of the two
+    intervals.
+    """
     if pd.api.types.is_bool_dtype(series):
         return 0, None
 
@@ -73,14 +94,19 @@ def calculate_iqr_outliers(series: pd.Series) -> tuple[int, tuple[float, float] 
     if len(clean) < 4:
         return 0, None
 
-    q25 = float(clean.quantile(0.25))
-    q75 = float(clean.quantile(0.75))
-    iqr = q75 - q25
-    if iqr == 0:
+    bounds = _tukey_bounds(clean)
+    if bounds is None:
         return 0, None
+    lower, upper = bounds
 
-    lower_bound = round(q25 - 1.5 * iqr, 4)
-    upper_bound = round(q75 + 1.5 * iqr, 4)
+    if (clean > 0).all() and abs(float(clean.skew())) > 1:
+        log_bounds = _tukey_bounds(np.log(clean))
+        if log_bounds is not None:
+            lower = min(lower, float(np.exp(log_bounds[0])))
+            upper = max(upper, float(np.exp(log_bounds[1])))
+
+    lower = max(lower, float(clean.min()))  # never suggest a bound below the data
+    lower_bound, upper_bound = round(lower, 4), round(upper, 4)
     outliers = ((clean < lower_bound) | (clean > upper_bound)).sum()
     return int(outliers), (lower_bound, upper_bound)
 
@@ -338,8 +364,12 @@ def assess_quality(
                         "lower": outlier_bounds[0],
                         "upper": outlier_bounds[1],
                     },
-                    title_text=f"Cap {n_outliers:,} outliers in '{col}'",
-                    message_text=f"{n_outliers:,} values fall outside Tukey IQR bounds [{outlier_bounds[0]}, {outlier_bounds[1]}].",
+                    title_text=f"Cap {n_outliers:,} outlier{'s' if n_outliers != 1 else ''} in '{col}'",
+                    message_text=(
+                        f"{n_outliers:,} value{'s' if n_outliers != 1 else ''} ({pct_outliers}%) fall{'s' if n_outliers == 1 else ''} outside the expected range "
+                        f"[{_fmt_num(outlier_bounds[0])}, {_fmt_num(outlier_bounds[1])}]. Check they are errors before capping: "
+                        "real extreme values (large orders, premium products) carry information."
+                    ),
                 )
             )
 

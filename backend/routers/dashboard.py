@@ -261,7 +261,7 @@ def import_dashboard_json(payload: dict[str, Any] = Body(...)) -> dict[str, Any]
 
 
 @router.get("/export/html", response_class=HTMLResponse)
-def export_html_report(dark: bool = Query(False), accent: str = Query("#6366f1")) -> HTMLResponse:
+def export_html_report(dark: bool = Query(False), accent: str = Query("#0f766e")) -> HTMLResponse:
     df = session.active_df
     if df is None:
         raise HTTPException(status_code=400, detail="No data loaded.")

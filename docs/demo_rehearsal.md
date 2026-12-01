@@ -38,9 +38,10 @@ cd frontend && npm run build && cd ..     # only if the frontend changed
 
 ### 1:00–2:00 — Quality (Data Quality)
 
-1. Health score **96/100**, broken down into completeness, uniqueness, validity and consistency, with weights 40/25/25/10.
+1. Health score **99/100**, broken down into completeness, uniqueness, validity and consistency, with weights 40/25/25/10.
 2. **Remove 15 duplicate rows → Apply Fix.** Explain that the fix is *added to the recipe*, not applied silently.
-3. Optional honesty point: the outlier suggestion on `unit_price` is a statistical rule (Tukey IQR). Laptop prices are real, so a human should decide. That is why fixes are suggestions.
+3. Point at **"Cap 1 outlier in 'revenue'"**. That one row is an order of 116,290 (the median is 293). Don't fix it yet; it comes back in the ML step.
+   Explain: *"Prices are naturally skewed, so a plain Tukey rule would flag 20% of unit prices. On skewed positive columns we also check on a log scale and flag only values that are unusual on both. Prices get zero false alarms; this order is the one real anomaly."*
 
 ### 2:00–3:00 — Prepare (Prepare & Recipe)
 
@@ -66,7 +67,7 @@ cd frontend && npm run build && cd ..     # only if the frontend changed
    - The red banner reads **"Not useful — don't rely on it"** (R² 0.05 vs 0 for "always guess the average").
    - Say: *"The app tells a non-programmer when NOT to trust a model. That is the most important ML result for a beginner."*
 3. Change the target to `revenue` and train. **Because you removed duplicates earlier, expect "weak", with R² around 0.16.** Then use it as the strongest moment of the demo:
-   - *"Why so low? Data & Explorer shows one order of 116,290 when the median is 293. Whether that single row lands in the test set swings R² from 0.0 to 0.98 across random seeds."*
+   - *"Why so low? It's the order the Quality page flagged: 116,290 when the median is 293. Whether that single row lands in the test set swings R² from 0.0 to 0.98 across random seeds."*
    - Go to **Prepare → Filter Rows**: `revenue` `<` `20000`. Retrain. R² is now 0.95–0.99 on every seed, verdict **useful**.
    - *"One data-quality problem decides whether a model looks useless or excellent. That is why Quality comes before ML."*
    - Pre-empt the follow-up: *"It's that high because revenue is computed from price × quantity × discount, so the model mostly re-learns a formula."*
@@ -205,7 +206,7 @@ It works with the recipe immediately: the step is replayable, exportable, and re
 
 ## 4. Known weak spots (don't demo these)
 
-- **NLQ** only handles simple English phrasing. `revenu moyen par région` returns nothing and `total revenue by month` returns a histogram. Use `average revenue by region`.
+- **NLQ** is a rule parser, not a language model. It handles "measure by dimension", time grains, "A vs B", distributions and top-N, in English and French (e.g. `revenu total par mois`, `nombre de commandes par canal de vente`). Free-form questions ("why did sales drop?") are out of scope.
 - **Revenue model without cleaning:** R² depends on where the single 116k order falls in the split. Always show it *with* the filter step from the ML section, never as a raw number.
 - **Phone width:** the sidebar doesn't collapse.
 - **French UI:** chart names and some selector labels remain in English.

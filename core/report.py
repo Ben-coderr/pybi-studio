@@ -7,7 +7,7 @@ from datetime import datetime
 import jinja2
 import pandas as pd
 
-from core.charts import build_chart
+from core.charts import apply_dark_palette, build_chart
 from core.dashboard import DashboardSpec
 from core.kpis import compute_kpi
 
@@ -16,7 +16,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ dashboard_name }} — PyBI Studio Report</title>
+  <title>{{ dashboard_name }} — PyBI Studio · data you can trust</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     :root {
@@ -28,7 +28,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       --border: {{ border_hex }};
     }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       margin: 0;
@@ -139,7 +139,7 @@ def generate_html_report(
     df: pd.DataFrame,
     dataset_name: str = "Dataset",
     dark_mode: bool = False,
-    accent_hex: str = "#6366f1",
+    accent_hex: str = "#0f766e",
 ) -> str:
     """Generate a self-contained offline interactive HTML report."""
     kpi_results = [compute_kpi(k, df) for k in dashboard.kpis]
@@ -148,6 +148,7 @@ def generate_html_report(
     for chart_spec in dashboard.charts:
         fig = build_chart(chart_spec, df)
         if dark_mode:
+            apply_dark_palette(fig)
             fig.update_layout(
                 template="plotly_dark",
                 paper_bgcolor="rgba(0,0,0,0)",
@@ -158,12 +159,12 @@ def generate_html_report(
 
     preview_table = df.head(20).to_html(classes="table", index=False)  # pandas escapes cell values
     if not re.fullmatch(r"#[0-9a-fA-F]{3,8}", accent_hex or ""):
-        accent_hex = "#6366f1"
+        accent_hex = "#0f766e"
 
     palette = (
-        {"bg_hex": "#090e1b", "card_hex": "#131e31", "text_hex": "#edf3ff", "muted_hex": "#9aa8bf", "border_hex": "#25334a"}
+        {"bg_hex": "#12171e", "card_hex": "#1b222c", "text_hex": "#e8e6e1", "muted_hex": "#9aa3ae", "border_hex": "#2b3440"}
         if dark_mode
-        else {"bg_hex": "#f8fafc", "card_hex": "#ffffff", "text_hex": "#0f172a", "muted_hex": "#64748b", "border_hex": "#e2e8f0"}
+        else {"bg_hex": "#f7f5f0", "card_hex": "#fffdf9", "text_hex": "#1c2430", "muted_hex": "#5b6573", "border_hex": "#e4dfd5"}
     )
 
     template = jinja2.Environment(autoescape=True).from_string(HTML_TEMPLATE)

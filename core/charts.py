@@ -19,20 +19,43 @@ from core.chart_catalog import CHART_CATALOG_MAP, CHART_TYPE_IDS
 CHART_TYPES = CHART_TYPE_IDS
 AGGREGATIONS = ["sum", "mean", "median", "min", "max", "count", "distinct"]
 
+# Brand palette ("honest analyst"). Categorical order is fixed and was checked with a
+# colour-vision validator (lightness band, chroma, colour-blind separation, 3:1 contrast)
+# against the light card surface. The frontend swaps in the dark-mode steps.
 PALETTE = [
-    "#6366f1",
-    "#06b6d4",
-    "#10b981",
-    "#f59e0b",
-    "#f43f5e",
-    "#8b5cf6",
-    "#ec4899",
-    "#3b82f6",
-    "#14b8a6",
-    "#f97316",
+    "#0a8f80",  # teal (brand signal)
+    "#3563c9",  # blue
+    "#a8457e",  # plum
+    "#9a7b0a",  # ochre
+    "#6d5bd0",  # violet
+    "#4f7d2c",  # olive
 ]
+PALETTE_DARK = ["#2bb3a1", "#6b93e8", "#d57aa9", "#b8952e", "#9a8cf0", "#7fae55"]
+# Magnitude: one hue, light -> dark. Polarity: two poles around a neutral grey.
+SEQUENTIAL_SCALE = [[0.0, "#eef6f4"], [0.5, "#4fb3a5"], [1.0, "#0b4f47"]]
+DIVERGING_SCALE = [[0.0, "#b4553a"], [0.5, "#ebe8e1"], [1.0, "#2f6db5"]]
+POSITIVE, NEGATIVE, NEUTRAL = "#0a8f80", "#b4553a", "#64748b"
 
-MAX_COLOR_TRACES = 15
+MAX_COLOR_TRACES = len(PALETTE)  # beyond this, smaller groups fold into "Other" (colours never repeat)
+
+
+def apply_dark_palette(fig: go.Figure) -> go.Figure:
+    """Swap each light-mode brand colour for its dark-mode step (same hue, re-stepped)."""
+    swap = {light.lower(): dark for light, dark in zip(PALETTE, PALETTE_DARK)}
+
+    def recolor(value):
+        if isinstance(value, str):
+            return swap.get(value.lower(), value)
+        if isinstance(value, (list, tuple)):
+            return [recolor(v) for v in value]
+        return value
+
+    for trace in fig.data:
+        for attr in ("marker", "line"):
+            obj = getattr(trace, attr, None)
+            if obj is not None and getattr(obj, "color", None) is not None:
+                obj.color = recolor(obj.color)
+    return fig
 MAX_CATEGORY_BARS = 25
 MAX_RAW_POINTS = 2500
 
@@ -226,19 +249,19 @@ def build_chart_with_data(spec: ChartSpec, df: pd.DataFrame) -> tuple[go.Figure,
             if num_df.empty or num_df.shape[1] < 2:
                 return _empty_fig("Heatmap requires at least 2 numeric columns"), []
             corr = num_df.iloc[:, :15].corr().round(2)
-            fig = px.imshow(corr, text_auto=True, color_continuous_scale="RdBu_r", zmin=-1, zmax=1, title=title)
+            fig = px.imshow(corr, text_auto=True, color_continuous_scale=DIVERGING_SCALE, zmin=-1, zmax=1, title=title)
             fig.update_layout(template="plotly_white", margin=dict(l=40, r=40, t=50, b=40))
             corr_tbl = corr.reset_index().rename(columns={"index": "column"})
             return fig, _extract_table_rows(corr_tbl)
         if x and y and color:
             piv = work_df.pivot_table(index=y, columns=x, values=color, aggfunc=agg if agg != "distinct" else "nunique")
             piv = piv.iloc[:20, :20]
-            fig = px.imshow(piv, text_auto=True, aspect="auto", title=title, color_continuous_scale="Blues")
+            fig = px.imshow(piv, text_auto=True, aspect="auto", title=title, color_continuous_scale=SEQUENTIAL_SCALE)
             fig.update_layout(template="plotly_white", margin=dict(l=40, r=40, t=50, b=40))
             return fig, _extract_table_rows(piv.reset_index())
         if x and y:
             ct = pd.crosstab(work_df[y].astype(str), work_df[x].astype(str)).iloc[:20, :20]
-            fig = px.imshow(ct, text_auto=True, aspect="auto", title=title, color_continuous_scale="Blues")
+            fig = px.imshow(ct, text_auto=True, aspect="auto", title=title, color_continuous_scale=SEQUENTIAL_SCALE)
             fig.update_layout(template="plotly_white", margin=dict(l=40, r=40, t=50, b=40))
             return fig, _extract_table_rows(ct.reset_index())
         return _empty_fig("Select X and Y columns (or leave both empty for Correlation Matrix)"), []
@@ -354,7 +377,7 @@ def build_chart_with_data(spec: ChartSpec, df: pd.DataFrame) -> tuple[go.Figure,
                         y=y_line,
                         mode="lines",
                         name=f"OLS Fit (R²={r2:.3f})",
-                        line=dict(color="#f59e0b", width=2.5, dash="dash"),
+                        line=dict(color=NEUTRAL, width=2, dash="dash"),
                     )
                 )
 
@@ -441,7 +464,7 @@ def build_chart_with_data(spec: ChartSpec, df: pd.DataFrame) -> tuple[go.Figure,
         div_df = agg_df.copy()
         div_df["deviation"] = (div_df[val_col] - mean_val).round(3)
         div_df = div_df.sort_values("deviation", ascending=True)
-        colors = ["#10b981" if v >= 0 else "#f43f5e" for v in div_df["deviation"]]
+        colors = [POSITIVE if v >= 0 else NEGATIVE for v in div_df["deviation"]]
         fig = go.Figure(
             go.Bar(
                 x=div_df["deviation"],
@@ -643,9 +666,9 @@ def build_chart_with_data(spec: ChartSpec, df: pd.DataFrame) -> tuple[go.Figure,
                 measure=measures,
                 x=labels,
                 y=vals,
-                increasing=dict(marker=dict(color="#10b981")),
-                decreasing=dict(marker=dict(color="#f43f5e")),
-                totals=dict(marker=dict(color="#6366f1")),
+                increasing=dict(marker=dict(color=POSITIVE)),
+                decreasing=dict(marker=dict(color=NEGATIVE)),
+                totals=dict(marker=dict(color=NEUTRAL)),
             )
         )
         fig.update_layout(title=title)

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import type { PageId, SystemStatus } from "@/types/api";
 import { api } from "@/lib/api";
-import { type Language } from "@/lib/i18n";
+import { translations, type Language } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
@@ -16,11 +16,29 @@ import { InsightsPage } from "@/pages/InsightsPage";
 import { MLPage } from "@/pages/MLPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
+const PAGES: PageId[] = ["home", "data", "quality", "prepare", "visualize", "dashboard", "insights", "ml", "settings"];
+const NARROW = "(max-width: 767px)";
+
+/** Current page lives in the URL hash (#/dashboard) so refresh, Back and bookmarks work. */
+function pageFromHash(): PageId {
+  const id = window.location.hash.replace(/^#\/?/, "") as PageId;
+  return PAGES.includes(id) ? id : "home";
+}
+
+function readStored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const v = window.localStorage.getItem(key) as T | null;
+    return v && allowed.includes(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageId>("home");
+  const [currentPage, setPageState] = useState<PageId>(pageFromHash);
   const [status, setStatus] = useState<SystemStatus | null>(null);
-  const [lang, setLang] = useState<Language>("en");
-  const [collapsed, setCollapsed] = useState(false);
+  const [lang, setLang] = useState<Language>(() => readStored<Language>("pybi.lang", ["en", "fr"], "en"));
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia(NARROW).matches);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const { notify } = useTheme();
 
@@ -39,18 +57,55 @@ export default function App() {
     refreshStatus();
   }, [refreshStatus]);
 
+  // URL hash <-> page
+  const setCurrentPage = useCallback((page: PageId) => {
+    if (pageFromHash() !== page) window.location.hash = `/${page}`;
+    setPageState(page);
+  }, []);
+  useEffect(() => {
+    const onHash = () => setPageState(pageFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  // A data page opened from a bookmark with no dataset loaded falls back to Overview.
+  useEffect(() => {
+    if (status && !status.has_data && !["home", "data", "settings"].includes(currentPage)) setCurrentPage("home");
+  }, [status, currentPage, setCurrentPage]);
+
+  // Phones / narrow windows: keep the sidebar as an icon rail so content has room.
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const onChange = () => mq.matches && setCollapsed(true);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("pybi.lang", lang);
+    } catch {
+      /* private mode: language just isn't remembered */
+    }
+    document.documentElement.lang = lang;
+  }, [lang]);
+
   const handleToggleLang = () => {
     setLang((prev) => (prev === "en" ? "fr" : "en"));
   };
 
   const handleResetSession = async () => {
+    const question =
+      lang === "en"
+        ? "Clear the dataset, recipe, dashboard and models? This cannot be undone."
+        : "Effacer le jeu de données, la recette, le tableau de bord et les modèles ? Action irréversible.";
+    if (!window.confirm(question)) return;
     try {
       await api.resetSession();
       await refreshStatus();
       setCurrentPage("home");
       notify(lang === "en" ? "Session cleared." : "Session réinitialisée.", "info");
     } catch (e: any) {
-      notify(e.message || "Reset failed", "error");
+      notify(e.message || translations[lang].shared.errors.resetFailed, "error");
     }
   };
 
@@ -71,7 +126,7 @@ export default function App() {
         "info"
       );
     } catch (e: any) {
-      notify(e.message || "Toggle failed", "error");
+      notify(e.message || translations[lang].shared.errors.toggleFailed, "error");
     }
   };
 

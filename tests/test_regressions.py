@@ -160,3 +160,28 @@ def test_starter_dashboard_on_sales_uses_revenue():
     titles = [k.get("title", "") for k in dash.get("kpis", [])]
     assert any("revenue" in t for t in titles)
     assert not any("Total unit_price" in t for t in titles)
+
+
+# ---------- quality: outliers on skewed data ----------
+
+def test_skewed_prices_are_not_flagged_as_outliers_but_real_anomaly_is():
+    import numpy as np
+
+    from core.quality import calculate_iqr_outliers
+
+    rng = np.random.default_rng(0)
+    prices = pd.Series(np.exp(rng.normal(4, 1, 2000)))  # log-normal: long natural right tail
+    n_plain_tukey = ((prices > prices.quantile(0.75) + 1.5 * (prices.quantile(0.75) - prices.quantile(0.25)))).sum()
+    assert n_plain_tukey > 100  # plain Tukey would cry wolf
+    n, _ = calculate_iqr_outliers(prices)
+    assert n < 20
+    with_error = pd.concat([prices, pd.Series([prices.max() * 50])], ignore_index=True)
+    n2, (_, upper) = calculate_iqr_outliers(with_error)
+    assert n2 >= 1 and with_error.max() > upper
+
+
+def test_outlier_lower_bound_never_below_data():
+    from core.quality import calculate_iqr_outliers
+
+    _, (lower, _) = calculate_iqr_outliers(pd.Series([5.0, 6, 7, 8, 9, 10, 11, 400]))
+    assert lower >= 5.0

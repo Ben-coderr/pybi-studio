@@ -95,7 +95,7 @@ sample_data/ sales.csv · students.csv · sensors.csv
 ### 4.2 Quality (`quality.py`)
 
 - Health score = 0.40·Completeness + 0.25·Uniqueness + 0.25·Validity + 0.10·Consistency.
-- Outliers are detected with Tukey IQR bounds.
+- Outliers use Tukey IQR bounds, made robust to skew. On strictly positive, skewed columns (|skew| > 1), Tukey is also applied on a log scale, and a value is flagged only if it is unusual on both scales. On `sales.csv`, plain Tukey flagged 402 normal unit prices (20%) and 290 revenues. The robust rule flags 0 prices and exactly 1 revenue, the real 116,290 anomaly.
 - Each one-click fix inserts a step into the recipe; it is never applied silently.
 
 ### 4.3 Preparation (`transforms.py`, `recipe.py`)
@@ -141,7 +141,7 @@ The same pipeline (load → profile → quality → model → insights) runs unc
 
 | Domain | File | Rows × Cols | Health | Target (task) | Model vs baseline | Verdict | Insights |
 |---|---|---|---|---|---|---|---|
-| Business | `sales.csv` | 2,015 × 11 | 96 | revenue (regression) | R² 0.973 vs 0.000 | useful | 12 |
+| Business | `sales.csv` | 2,015 × 11 | 99 | revenue (regression) | R² 0.973 vs 0.000 | useful | 12 |
 | Education | `students.csv` | 1,000 × 12 | 99 | final_score (regression) | R² 0.791 vs 0.000 | useful | 2 |
 | Engineering | `sensors.csv` | 5,760 × 8 | 100 | failure (classification) | macro-F1 0.576 vs 0.489 | **not useful** | 3 |
 | Healthcare | `patients.csv` | 300 × 9 | 100 | recovery_status (classification) | macro-F1 0.278 vs 0.278 | **not useful** | 4 |
@@ -197,6 +197,8 @@ A critical review of v3 found bugs that the original tests missed, because those
 | Correctness | Type overrides were lost after any recipe step | Profiles compared against the typed data |
 | Correctness | Accented file names broke exports; bad filters broke the dashboard; X = Y crashed charts | RFC 5987 headers; filter validation; column-name collision fixed |
 | Usefulness | Default chart summed unit prices by date; starter KPI "Total unit_price" | Measure/dimension heuristics; date bucketing |
+| Usefulness | Quality suggested capping 402 "outliers" in unit price, i.e. the normal tail of skewed data | Skew-robust (log-scale) outlier rule |
+| Usefulness | NLQ failed in French and on "by month"; matched "vs" inside "canvas" | Word-based bilingual parser, explicit time grains |
 | ML | Unstratified splits, fake baseline F1 = 0, "beats baseline" when it only tied | Stratified splits, real baselines, verdict, F1 ranking |
 
 ---

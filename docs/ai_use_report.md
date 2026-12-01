@@ -248,7 +248,7 @@ Frontend: `tsc --noEmit` clean; production build verified; pages checked in a re
 
 | Domain | Rows × Cols | Health | Target | Model vs baseline | Verdict |
 |---|---|---|---|---|---|
-| Business (`sales.csv`) | 2,015 × 11 | 96 | revenue | R² 0.973 vs 0.000 | useful* |
+| Business (`sales.csv`) | 2,015 × 11 | 99 | revenue | R² 0.973 vs 0.000 | useful* |
 | Education (`students.csv`) | 1,000 × 12 | 99 | final_score | R² 0.791 vs 0.000 | useful |
 | Engineering (`sensors.csv`) | 5,760 × 8 | 100 | failure | macro-F1 0.576 vs 0.489 | not useful |
 | Healthcare (`patients.csv`, generated) | 300 × 9 | 100 | recovery_status | macro-F1 0.278 vs 0.278 | not useful |
