@@ -1,414 +1,345 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ShieldCheck,
   AlertTriangle,
-  CheckCircle,
-  Copy,
-  BarChart,
-  ArrowRight,
   Sparkles,
-  Zap,
+  CheckCircle2,
+  Wrench,
   Search,
+  Loader2,
+  ArrowRight,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
+import type { PageId, QualityReport, QualitySuggestion, SystemStatus } from "@/types/api";
+import { api } from "@/lib/api";
+import { translations, type Language } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
+import { PlotlyChart } from "@/components/charts/PlotlyChart";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/Table";
 import { Input } from "@/components/ui/Input";
-import { api, QualityReport } from "@/lib/api";
-import { translations, Language } from "@/lib/i18n";
-import type { PageId } from "@/components/Sidebar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 
 interface QualityPageProps {
+  status: SystemStatus | null;
   lang: Language;
+  onRefreshStatus: () => Promise<void>;
   onNavigate: (page: PageId) => void;
-  onRecipeUpdated: () => void;
 }
 
-export function QualityPage({ lang, onNavigate, onRecipeUpdated }: QualityPageProps) {
+export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: QualityPageProps) {
   const t = translations[lang];
-
-  const [loading, setLoading] = useState(false);
+  const { accentHex, notify } = useTheme();
   const [report, setReport] = useState<QualityReport | null>(null);
-  const [applyingFix, setApplyingFix] = useState<string | null>(null);
-  const [columnSearch, setColumnSearch] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [applyingId, setApplyingId] = useState<string | null>(null);
+  const [colSearch, setColSearch] = useState("");
 
-  const fetchQuality = async () => {
+  const fetchQuality = useCallback(async () => {
+    if (!status?.has_data) return;
+    setLoading(true);
     try {
-      setLoading(true);
-      const data = await api.getQuality();
-      setReport(data);
-    } catch (err: any) {
-      console.error(err);
+      const q = await api.getQuality();
+      setReport(q);
+    } catch (e: any) {
+      notify(e.message || "Failed to evaluate data quality", "error");
     } finally {
       setLoading(false);
     }
-  };
+  }, [status?.has_data, status?.dataset_name, status?.recipe_steps, status?.use_cleaned, notify]);
 
   useEffect(() => {
     fetchQuality();
-  }, []);
+  }, [fetchQuality]);
 
-  const handleApplyFix = async (s: any) => {
+  const handleApplyFix = async (suggestion: QualitySuggestion) => {
+    setApplyingId(suggestion.id);
     try {
-      setApplyingFix(s.id);
-      const action = s.action_params || {};
-      const op = action.op || s.action_type || "drop_na";
-      const rawParams = action.params !== undefined ? action.params : action;
-      const { op: _, description: __, ...params } = rawParams;
-
-      await api.addStep(
-        op,
-        params,
-        s.action_params?.description || s.title || `Apply fix: ${op}`
-      );
-      onRecipeUpdated();
+      const op = suggestion.action_params?.op || suggestion.action_type;
+      const params = suggestion.action_params?.params || suggestion.action_params || {};
+      await api.addStep(op, params, suggestion.title || suggestion.issue_type);
+      await onRefreshStatus();
       await fetchQuality();
-    } catch (err: any) {
-      alert(`Failed to apply fix: ${err.message}`);
+      notify(lang === "en" ? `Fix applied: ${suggestion.title}` : `Correctif appliqué : ${suggestion.title}`, "success");
+    } catch (e: any) {
+      notify(e.message || "Failed to apply fix", "error");
     } finally {
-      setApplyingFix(null);
+      setApplyingId(null);
     }
   };
 
-  if (!report && !loading) {
+  const filteredDetails = useMemo(() => {
+    if (!report?.column_details) return [];
+    const q = colSearch.trim().toLowerCase();
+    if (!q) return report.column_details;
+    return report.column_details.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.sem_type.toLowerCase().includes(q)
+    );
+  }, [report, colSearch]);
+
+  if (!status?.has_data) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200 p-12 text-center dark:border-zinc-800">
-        <ShieldCheck className="mb-3 h-10 w-10 text-zinc-400" />
-        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          {t.common.noData}
-        </h3>
-        <p className="mt-1 text-xs text-zinc-500">{t.common.loadPrompt}</p>
-        <Button size="sm" variant="outline" className="mt-4 text-xs" onClick={() => onNavigate("home")}>
-          Go to Samples
-        </Button>
-      </div>
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+          <ShieldCheck className="h-10 w-10 mb-3" style={{ color: "var(--brand-accent)" }} />
+          <h2 className="text-base font-semibold">{t.common.noData}</h2>
+          <Button className="mt-4" variant="outline" onClick={() => onNavigate("home")}>
+            {lang === "en" ? "Load a Dataset" : "Charger un Jeu"}
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
-  const getScoreColor = (score: number) => {
-    if (score >= 85) return "#10b981"; // emerald-500
-    if (score >= 65) return "#f59e0b"; // amber-500
-    return "#f43f5e"; // rose-500
-  };
-
-  const getScoreBadge = (score: number) => {
-    if (score >= 85) return <Badge variant="success">Excellent</Badge>;
-    if (score >= 65) return <Badge variant="warning">Moderate</Badge>;
-    return <Badge variant="destructive">Action Required</Badge>;
-  };
-
-  const filteredColumns = report
-    ? report.column_details.filter((c) =>
-        c.name.toLowerCase().includes(columnSearch.toLowerCase())
-      )
-    : [];
+  const score = report ? Math.round(report.health_score) : 0;
+  const strokeColor = score >= 85 ? "#10b981" : score >= 65 ? "#f59e0b" : "#f43f5e";
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (Math.min(100, Math.max(0, score)) / 100) * circumference;
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="space-y-6 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {t.quality.title}
-          </h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <h1 className="text-xl font-bold tracking-tight">{t.quality.title}</h1>
+          <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
             {t.quality.subtitle}
           </p>
         </div>
-        <Button size="sm" variant="outline" className="text-xs h-8" onClick={() => onNavigate("prepare")}>
-          <span>View Pipeline Recipe</span>
-          <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+        <Button variant="outline" size="sm" onClick={() => onNavigate("prepare")} className="gap-1.5">
+          <Wrench className="h-3.5 w-3.5" />
+          {t.nav.prepare}
+          <ArrowRight className="h-3 w-3" />
         </Button>
       </div>
 
-      {report && (
-        <>
-          {/* Health Score Overview Grid */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {/* Main Circular Health Gauge */}
-            <Card className="col-span-1 lg:col-span-1 flex flex-col items-center justify-center p-4 bg-white dark:bg-zinc-900 shadow-xs border-zinc-200 dark:border-zinc-800">
-              <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                Health Index
-              </span>
-
-              {/* Circular SVG Gauge */}
-              <div className="relative mt-2 flex items-center justify-center">
-                <svg className="h-28 w-28 -rotate-90 transform">
-                  <circle
-                    cx="56"
-                    cy="56"
-                    r="46"
-                    className="stroke-zinc-100 dark:stroke-zinc-800"
-                    strokeWidth="9"
-                    fill="transparent"
-                  />
-                  <circle
-                    cx="56"
-                    cy="56"
-                    r="46"
-                    stroke={getScoreColor(report.health_score)}
-                    strokeWidth="9"
-                    fill="transparent"
-                    strokeDasharray="289"
-                    strokeDashoffset={289 - (289 * report.health_score) / 100}
-                    strokeLinecap="round"
-                    className="transition-all duration-1000 ease-out"
-                  />
-                </svg>
-                <div className="absolute flex flex-col items-center">
-                  <span className="text-2xl font-extrabold text-zinc-900 dark:text-zinc-100">
-                    {report.health_score}
-                  </span>
-                  <span className="text-[10px] text-zinc-400 font-mono">/ 100</span>
+      {loading && !report ? (
+        <div className="flex justify-center py-16">
+          <Loader2 className="h-7 w-7 animate-spin" style={{ color: "var(--brand-accent)" }} />
+        </div>
+      ) : (
+        report && (
+          <>
+            {/* Health Gauge + Sub-scores */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <Card className="lg:col-span-4 flex flex-col items-center justify-center p-6 text-center">
+                <div className="relative flex h-36 w-36 items-center justify-center">
+                  <svg className="h-36 w-36 -rotate-90" viewBox="0 0 128 128">
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r={radius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="10"
+                      className="text-zinc-500/15"
+                    />
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r={radius}
+                      fill="none"
+                      stroke={strokeColor}
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={strokeDashoffset}
+                      className="transition-all duration-700"
+                    />
+                  </svg>
+                  <div className="absolute flex flex-col items-center">
+                    <span className="font-mono text-3xl font-bold">{score}</span>
+                    <span className="text-[10px] font-semibold uppercase" style={{ color: "var(--text-muted)" }}>
+                      / 100
+                    </span>
+                  </div>
                 </div>
-              </div>
-
-              <div className="mt-2">{getScoreBadge(report.health_score)}</div>
-            </Card>
-
-            {/* Completeness */}
-            <Card className="p-4 flex flex-col justify-between shadow-xs">
-              <div>
-                <span className="text-xs text-zinc-500 font-medium">{t.quality.completeness}</span>
-                <div className="mt-1.5 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {report.completeness_score}%
+                <div className="mt-2 text-sm font-semibold">{t.quality.healthScore}</div>
+                <div className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                  {report.total_rows.toLocaleString()} {t.common.rows} · {report.total_cols} {t.common.cols}
                 </div>
-                <p className="text-[11px] text-zinc-400 mt-1">
-                  Non-null cell population across dataset
-                </p>
-              </div>
-              <div className="mt-3 h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                <div
-                  className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                  style={{ width: `${report.completeness_score}%` }}
-                />
-              </div>
-            </Card>
+              </Card>
 
-            {/* Uniqueness */}
-            <Card className="p-4 flex flex-col justify-between shadow-xs">
-              <div>
-                <span className="text-xs text-zinc-500 font-medium">{t.quality.uniqueness}</span>
-                <div className="mt-1.5 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {report.uniqueness_score}%
-                </div>
-                <p className="text-[11px] text-zinc-400 mt-1">
-                  Distinct record ratio
-                </p>
-              </div>
-              <div className="mt-3 flex items-center justify-between text-[11px] text-zinc-500 font-mono">
-                <span>{report.duplicate_rows} duplicate rows</span>
-              </div>
-            </Card>
-
-            {/* Validity */}
-            <Card className="p-4 flex flex-col justify-between shadow-xs">
-              <div>
-                <span className="text-xs text-zinc-500 font-medium">{t.quality.validity}</span>
-                <div className="mt-1.5 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {report.validity_score}%
-                </div>
-                <p className="text-[11px] text-zinc-400 mt-1">
-                  Adherence to inferred semantic types
-                </p>
-              </div>
-              <div className="mt-3 h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                <div
-                  className="h-full bg-emerald-600 rounded-full transition-all duration-500"
-                  style={{ width: `${report.validity_score}%` }}
-                />
-              </div>
-            </Card>
-
-            {/* Consistency */}
-            <Card className="p-4 flex flex-col justify-between shadow-xs">
-              <div>
-                <span className="text-xs text-zinc-500 font-medium">{t.quality.consistency}</span>
-                <div className="mt-1.5 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {report.consistency_score}%
-                </div>
-                <p className="text-[11px] text-zinc-400 mt-1">
-                  Category casing & format uniformity
-                </p>
-              </div>
-              <div className="mt-3 h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                <div
-                  className="h-full bg-purple-600 rounded-full transition-all duration-500"
-                  style={{ width: `${report.consistency_score}%` }}
-                />
-              </div>
-            </Card>
-          </div>
-
-          {/* Smart Suggestions & Recommendations */}
-          <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Zap className="h-4 w-4 text-amber-500" />
-              <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                {t.quality.suggestionsTitle}
-              </h2>
-            </div>
-
-            {report.suggestions.length > 0 ? (
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {report.suggestions.map((s) => (
-                  <Card
-                    key={s.id}
-                    className="border-l-4 border-l-amber-500 shadow-xs hover:shadow-md transition-shadow"
-                  >
-                    <CardHeader className="p-4 pb-2">
-                      <div className="flex items-center justify-between">
-                        <Badge
-                          variant={
-                            s.severity === "high"
-                              ? "destructive"
-                              : s.severity === "medium"
-                              ? "warning"
-                              : "secondary"
-                          }
-                          className="text-[10px] uppercase font-semibold"
-                        >
-                          {s.severity}
-                        </Badge>
-                        <span className="text-[10px] font-mono text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
-                          {s.action_params.op}
-                        </span>
+              <div className="lg:col-span-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {[
+                  { label: t.quality.completeness, val: `${Math.round(report.completeness_score)}%`, sub: `${report.total_missing} missing cells (${report.pct_missing.toFixed(1)}%)` },
+                  { label: t.quality.uniqueness, val: `${Math.round(report.uniqueness_score)}%`, sub: `${report.duplicate_rows} ${t.quality.duplicateRows.toLowerCase()}` },
+                  { label: t.quality.validity, val: `${Math.round(report.validity_score)}%`, sub: "Schema & numeric bounds" },
+                  { label: t.quality.consistency, val: `${Math.round(report.consistency_score)}%`, sub: "Casing, whitespace & spread" },
+                  { label: t.quality.duplicateRows, val: report.duplicate_rows.toLocaleString(), sub: `${report.pct_duplicates.toFixed(1)}% of rows` },
+                  { label: "Total Cells", val: report.total_cells.toLocaleString(), sub: `${report.suggestions.length} suggestions` },
+                ].map((m) => (
+                  <Card key={m.label}>
+                    <CardContent className="p-4">
+                      <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                        {m.label}
                       </div>
-                      <CardTitle className="text-xs mt-2">{s.title}</CardTitle>
-                      <CardDescription className="text-[11px] leading-relaxed mt-1">
-                        {s.message}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="p-4 pt-2">
-                      <Button
-                        size="sm"
-                        variant="default"
-                        className="w-full text-xs h-7 shadow-xs"
-                        disabled={applyingFix === s.id}
-                        onClick={() => handleApplyFix(s)}
-                      >
-                        {applyingFix === s.id ? t.common.loading : t.quality.applyFix}
-                      </Button>
+                      <div className="mt-1 font-mono text-xl font-bold">{m.val}</div>
+                      <div className="mt-0.5 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                        {m.sub}
+                      </div>
                     </CardContent>
                   </Card>
                 ))}
               </div>
-            ) : (
-              <div className="flex items-center space-x-2 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <CheckCircle className="h-4 w-4 text-emerald-600" />
-                <span>{t.quality.noSuggestions}</span>
-              </div>
-            )}
-          </div>
+            </div>
 
-          {/* Missing Values Breakdown */}
-          {report.columns_with_missing.length > 0 && (
-            <Card className="shadow-xs">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm">{t.quality.missingBreakdown}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {report.columns_with_missing.map((col) => (
-                  <div key={col.column} className="space-y-1">
-                    <div className="flex justify-between text-xs font-medium">
-                      <span className="text-zinc-800 dark:text-zinc-200">{col.column}</span>
-                      <span className="text-rose-600 dark:text-rose-400 font-mono">
-                        {col.count} missing ({col.pct.toFixed(1)}%)
-                      </span>
+            {/* Smart Fixes + Missing Breakdown */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <Card className="lg:col-span-7">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Sparkles className="h-4 w-4" style={{ color: "var(--brand-accent)" }} />
+                    {t.quality.suggestionsTitle}
+                  </CardTitle>
+                  <CardDescription>{t.quality.suggestionsSubtitle}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  {report.suggestions.length === 0 ? (
+                    <div className="flex items-center gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                      <span>{t.quality.noSuggestions}</span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                  ) : (
+                    report.suggestions.map((s) => (
                       <div
-                        className="h-full bg-rose-500 rounded-full transition-all duration-300"
-                        style={{ width: `${Math.min(100, col.pct)}%` }}
-                      />
+                        key={s.id}
+                        className="flex flex-col gap-3 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                        style={{
+                          backgroundColor: "var(--surface-card-2)",
+                          borderColor: "var(--surface-line)",
+                        }}
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <AlertTriangle
+                              className={`h-3.5 w-3.5 ${
+                                s.severity === "high" ? "text-rose-500" : s.severity === "medium" ? "text-amber-500" : "text-sky-500"
+                              }`}
+                            />
+                            <span className="text-xs font-semibold">{s.title || s.issue_type}</span>
+                            {s.column && (
+                              <Badge variant="outline" className="font-mono text-[10px]">
+                                {s.column}
+                              </Badge>
+                            )}
+                            <Badge variant={s.severity === "high" ? "destructive" : s.severity === "medium" ? "warning" : "secondary"} className="text-[10px] uppercase">
+                              {s.severity}
+                            </Badge>
+                          </div>
+                          <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                            {s.message}
+                          </p>
+                        </div>
+
+                        <Button
+                          size="sm"
+                          disabled={applyingId !== null}
+                          onClick={() => handleApplyFix(s)}
+                          className="flex-shrink-0 gap-1.5"
+                          style={{ backgroundColor: "var(--brand-accent)", color: "#ffffff" }}
+                        >
+                          {applyingId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wrench className="h-3.5 w-3.5" />}
+                          {t.quality.applyFix}
+                        </Button>
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-5">
+                <CardHeader>
+                  <CardTitle className="text-base">{t.quality.missingBreakdown}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {report.columns_with_missing.length === 0 ? (
+                    <div className="flex h-48 flex-col items-center justify-center text-center text-xs" style={{ color: "var(--text-muted)" }}>
+                      <CheckCircle2 className="mb-2 h-6 w-6 text-emerald-500" />
+                      {lang === "en" ? "Zero missing values across all columns." : "Aucune valeur manquante dans le jeu."}
                     </div>
-                  </div>
-                ))}
+                  ) : (
+                    <PlotlyChart
+                      height={260}
+                      data={[
+                        {
+                          type: "bar",
+                          orientation: "h",
+                          y: report.columns_with_missing.slice(0, 12).map((c) => c.column),
+                          x: report.columns_with_missing.slice(0, 12).map((c) => c.pct),
+                          marker: { color: accentHex },
+                          text: report.columns_with_missing.slice(0, 12).map((c) => `${c.count} (${c.pct.toFixed(1)}%)`),
+                          textposition: "auto",
+                        },
+                      ]}
+                      layout={{
+                        xaxis: { title: "% Missing" },
+                        yaxis: { autorange: "reversed" },
+                        margin: { t: 12, r: 24, b: 40, l: 110 },
+                      }}
+                    />
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Column Health Detail Table */}
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="text-base">{t.quality.columnsDetail}</CardTitle>
+                <div className="relative w-56">
+                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
+                  <Input
+                    value={colSearch}
+                    onChange={(e) => setColSearch(e.target.value)}
+                    placeholder={t.common.search}
+                    className="h-8 pl-8 text-xs"
+                  />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Column</TableHead>
+                      <TableHead>Semantic Type</TableHead>
+                      <TableHead>Missing</TableHead>
+                      <TableHead>Outliers (IQR)</TableHead>
+                      <TableHead>Unique</TableHead>
+                      <TableHead>Stats Summary</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredDetails.map((col) => (
+                      <TableRow key={col.name}>
+                        <TableCell className="font-semibold">{col.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-[10px] uppercase">
+                            {col.sem_type}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-mono">
+                          {col.missing} ({col.pct_missing.toFixed(1)}%)
+                        </TableCell>
+                        <TableCell className="font-mono">
+                          {col.outliers} ({col.pct_outliers.toFixed(1)}%)
+                        </TableCell>
+                        <TableCell className="font-mono">{col.unique.toLocaleString()}</TableCell>
+                        <TableCell className="max-w-[260px] truncate font-mono text-[11px]" style={{ color: "var(--text-muted)" }}>
+                          {col.is_constant
+                            ? "Constant value"
+                            : Object.entries(col.stats || {})
+                                .map(([k, v]) => `${k}: ${v}`)
+                                .join(" · ") || "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
-          )}
-
-          {/* Column Quality Detail Table with Search Filter */}
-          <Card className="shadow-xs">
-            <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3">
-              <div>
-                <CardTitle className="text-sm">{t.quality.columnsDetail}</CardTitle>
-                <CardDescription className="text-xs">
-                  {filteredColumns.length} of {report.column_details.length} columns displayed
-                </CardDescription>
-              </div>
-
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-400" />
-                <Input
-                  placeholder="Filter columns..."
-                  value={columnSearch}
-                  onChange={(e) => setColumnSearch(e.target.value)}
-                  className="h-8 pl-8 text-xs"
-                />
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t.data.colName}</TableHead>
-                    <TableHead>{t.data.semType}</TableHead>
-                    <TableHead>Missing</TableHead>
-                    <TableHead>Outliers (IQR)</TableHead>
-                    <TableHead>Distinct</TableHead>
-                    <TableHead>Summary Stats</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredColumns.map((col) => (
-                    <TableRow key={col.name}>
-                      <TableCell className="font-medium text-zinc-900 dark:text-zinc-100">
-                        {col.name}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                          {col.sem_type}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {col.missing > 0 ? (
-                          <span className="text-rose-600 font-medium font-mono text-xs">
-                            {col.missing} ({col.pct_missing.toFixed(1)}%)
-                          </span>
-                        ) : (
-                          <span className="text-emerald-600 font-mono text-xs">0</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {col.outliers > 0 ? (
-                          <span className="text-amber-600 font-medium font-mono text-xs">
-                            {col.outliers} ({col.pct_outliers.toFixed(1)}%)
-                          </span>
-                        ) : (
-                          <span className="text-zinc-400 font-mono text-xs">0</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-zinc-600 dark:text-zinc-400 font-mono">
-                        {col.unique.toLocaleString()}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1 text-[10px] text-zinc-500 font-mono">
-                          {Object.entries(col.stats).map(([k, v]) => (
-                            <span key={k} className="bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
-                              {k}: {String(v)}
-                            </span>
-                          ))}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </>
+          </>
+        )
       )}
     </div>
   );

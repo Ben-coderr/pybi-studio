@@ -29,3 +29,9 @@ exports/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+
+# Per-user UI settings written by the app
+.pybi_settings.json
+# Unrelated DevOps coursework photos
+2026-11-09 10.04.07.jpg
+2026-11-09 10.04.12.jpg

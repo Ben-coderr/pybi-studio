@@ -1,47 +1,51 @@
-"""Load a user file (CSV, Excel, JSON, Parquet) into a pandas DataFrame.
+"""Load and export tabular datasets across CSV, Excel, JSON, Parquet, and SQLite.
 
-The goal is "it just works" for a non-programmer: we detect the encoding, the
-separator and the decimal mark ourselves, and we report what we detected so the
-user can override it if we guessed wrong.
-
-Everything here works on raw bytes (what Streamlit's file uploader gives us), so
-it is independent of the UI and easy to unit-test.
+Pure Python logic (no web framework dependencies) designed for non-programmers:
+auto-detects encoding, delimiter, decimal mark, Excel sheets, and SQLite tables.
 """
 from __future__ import annotations
 
 import io
 import json
+import os
+import re
+import sqlite3
+import tempfile
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
 
-# file extension -> format family
 SUPPORTED_EXTENSIONS: dict[str, str] = {
     ".csv": "csv",
     ".txt": "csv",
     ".tsv": "csv",
     ".xlsx": "excel",
+    ".xls": "excel",
     ".xlsm": "excel",
     ".json": "json",
     ".jsonl": "json",
     ".parquet": "parquet",
+    ".db": "sqlite",
+    ".sqlite": "sqlite",
+    ".sqlite3": "sqlite",
 }
 
-# Strings treated as "missing". Deliberately NOT pandas' default list, which also
-# contains "None" (a real category, e.g. "no diploma") and "NA" variants we keep
-# explicit. The empty string is always missing.
+# Strings treated as missing. Deliberately omits "None" (which can be a valid label).
 DEFAULT_NA_VALUES: list[str] = ["NA", "N/A", "n/a", "#N/A", "NaN", "nan", "NULL", "null", "-", "?"]
-
-# Tried in order. latin-1 can decode any byte sequence, so it is the last resort.
 ENCODINGS: list[str] = ["utf-8", "cp1252", "latin-1"]
-UTF8_BOM = b"\xef\xbb\xbf"  # marker some tools (e.g. Excel) put at the start of UTF-8 files
+UTF8_BOM = b"\xef\xbb\xbf"
 CANDIDATE_SEPARATORS: list[str] = [",", ";", "\t", "|"]
+
+_FORBIDDEN_SQL = re.compile(
+    r"\b(insert|update|delete|drop|alter|create|replace|attach|detach|pragma|vacuum|reindex)\b",
+    re.IGNORECASE,
+)
 
 
 class LoaderError(ValueError):
-    """Error with an i18n key so the UI can show a translated message."""
+    """Error carrying an i18n key and optional message formatting params."""
 
     def __init__(self, key: str, **params):
         super().__init__(key)
@@ -51,7 +55,7 @@ class LoaderError(ValueError):
 
 @dataclass
 class LoadReport:
-    """What the loader detected — shown to the user for transparency."""
+    """Metadata detected during file loading — surfaced to the user for transparency."""
 
     file_name: str
     file_format: str
@@ -61,13 +65,12 @@ class LoadReport:
     separator: str | None = None
     decimal: str | None = None
     sheet: str | None = None
-    # (i18n key, params) pairs, e.g. ("load.warn.renamed_columns", {"n": 2})
+    sheets: list[str] = field(default_factory=list)
+    sqlite_table: str | None = None
+    tables: list[str] = field(default_factory=list)
     warnings: list[tuple[str, dict]] = field(default_factory=list)
 
 
-# --------------------------------------------------------------------------- #
-# Detection helpers
-# --------------------------------------------------------------------------- #
 def detect_format(file_name: str) -> str:
     ext = Path(file_name).suffix.lower()
     if ext not in SUPPORTED_EXTENSIONS:
@@ -76,27 +79,20 @@ def detect_format(file_name: str) -> str:
 
 
 def detect_encoding(raw: bytes) -> str:
-    """Return the first encoding that decodes the whole file without error."""
+    """Return the first encoding that decodes the full file without error."""
     if raw.startswith(UTF8_BOM):
-        return "utf-8-sig"  # decoding with -sig removes the marker from the first column name
+        return "utf-8-sig"
     for encoding in ENCODINGS:
         try:
             raw.decode(encoding)
             return encoding
         except UnicodeDecodeError:
             continue
-    return "latin-1"  # unreachable in practice: latin-1 accepts every byte
+    return "latin-1"
 
 
 def detect_separator(text: str) -> str:
-    """Guess the column separator from the first lines of a text file.
-
-    For each candidate we count its occurrences per line. A real separator
-    (1) appears in the header line and (2) appears the same number of times on
-    almost every line. Among candidates that pass, the one producing the most
-    columns wins. Example: in "a;b\\n1,5;2,3" the comma is consistent too, but
-    it is absent from the header, so ";" wins.
-    """
+    """Guess the column separator from the first lines of a text file."""
     lines = [line for line in text.splitlines()[:50] if line.strip()]
     if not lines:
         return ","
@@ -118,10 +114,7 @@ def _count_numeric_columns(df: pd.DataFrame) -> int:
 
 
 def clean_column_names(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """Strip spaces, name unnamed columns and make duplicate names unique.
-
-    Returns the DataFrame and how many names were changed.
-    """
+    """Strip whitespace, name unnamed columns, and deduplicate column headers."""
     new_names: list[str] = []
     seen: Counter = Counter()
     originals = {str(c).strip() for c in df.columns}
@@ -129,8 +122,6 @@ def clean_column_names(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
         name = str(col).strip()
         if not name or name.startswith("Unnamed:"):
             name = f"column_{i + 1}"
-        # pandas' CSV reader already renames a duplicate "x" to "x.1": undo that
-        # so duplicates are handled (and reported) the same way for every format.
         base, dot, suffix = name.rpartition(".")
         if dot and suffix.isdigit() and base in originals:
             name = base
@@ -144,10 +135,13 @@ def clean_column_names(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
     return df, changed
 
 
-# --------------------------------------------------------------------------- #
-# Format-specific readers
-# --------------------------------------------------------------------------- #
-def _read_csv(raw: bytes, report: LoadReport, separator: str | None, encoding: str | None, na_values: list[str]) -> pd.DataFrame:
+def _read_csv(
+    raw: bytes,
+    report: LoadReport,
+    separator: str | None,
+    encoding: str | None,
+    na_values: list[str],
+) -> pd.DataFrame:
     report.encoding = encoding or detect_encoding(raw)
     text = raw.decode(report.encoding)
     report.separator = separator or detect_separator(text)
@@ -165,8 +159,6 @@ def _read_csv(raw: bytes, report: LoadReport, separator: str | None, encoding: s
     try:
         df = read(".")
         report.decimal = "."
-        # With ";" or tab separators, a comma decimal mark ("3,5") is common
-        # (French/European exports). Keep whichever reading gives more numbers.
         if report.separator != ",":
             df_comma = read(",")
             if _count_numeric_columns(df_comma) > _count_numeric_columns(df):
@@ -182,6 +174,7 @@ def list_excel_sheets(raw: bytes) -> list[str]:
 
 def _read_excel(raw: bytes, report: LoadReport, sheet: str | None, na_values: list[str]) -> pd.DataFrame:
     sheets = list_excel_sheets(raw)
+    report.sheets = sheets
     report.sheet = sheet if sheet in sheets else sheets[0]
     return pd.read_excel(io.BytesIO(raw), sheet_name=report.sheet, keep_default_na=False, na_values=na_values)
 
@@ -192,30 +185,96 @@ def _read_json(raw: bytes, report: LoadReport) -> pd.DataFrame:
     try:
         data = json.loads(text)
     except json.JSONDecodeError:
-        # Maybe JSON Lines: one object per line
         try:
             return pd.read_json(io.StringIO(text), lines=True)
         except ValueError as exc:
             raise LoaderError("load.error.parse", detail=str(exc)) from exc
 
     if isinstance(data, dict):
-        # {"data": [ {...}, {...} ]}  -> use the first list of records found
         records = next((v for v in data.values() if isinstance(v, list) and v and isinstance(v[0], dict)), None)
         if records is not None:
             data = records
         elif all(isinstance(v, list) for v in data.values()):
-            return pd.DataFrame(data)  # {"col": [values...]}
+            return pd.DataFrame(data)
         else:
-            data = [data]  # a single record
+            data = [data]
     if not isinstance(data, list):
         raise LoaderError("load.error.json_shape")
-    # json_normalize flattens nested objects: {"a": {"b": 1}} -> column "a.b"
     return pd.json_normalize(data)
 
 
-# --------------------------------------------------------------------------- #
-# Public entry point
-# --------------------------------------------------------------------------- #
+def _sqlite_bytes_to_temp(raw: bytes) -> str:
+    tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+    tmp.write(raw)
+    tmp.close()
+    return tmp.name
+
+
+def list_sqlite_tables(raw: bytes) -> list[str]:
+    """Return all user table names in a SQLite database buffer."""
+    tmp_path = _sqlite_bytes_to_temp(raw)
+    try:
+        conn = sqlite3.connect(tmp_path)
+        cursor = conn.cursor()
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        tables = [row[0] for row in cursor.fetchall()]
+        conn.close()
+        return tables
+    finally:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+
+def _read_sqlite(raw: bytes, report: LoadReport, table: str | None) -> pd.DataFrame:
+    tmp_path = _sqlite_bytes_to_temp(raw)
+    try:
+        conn = sqlite3.connect(tmp_path)
+        cursor = conn.cursor()
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        tables = [row[0] for row in cursor.fetchall()]
+        report.tables = tables
+        if not tables:
+            conn.close()
+            raise LoaderError("load.error.no_data")
+        target = table if (table and table in tables) else tables[0]
+        report.sqlite_table = target
+        safe_table = target.replace('"', '""')
+        df = pd.read_sql_query(f'SELECT * FROM "{safe_table}"', conn)
+        conn.close()
+        return df
+    finally:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+
+def query_sqlite(raw: bytes, query: str) -> pd.DataFrame:
+    """Execute a read-only SELECT / WITH query against an uploaded SQLite database."""
+    cleaned = query.strip()
+    if not cleaned:
+        raise LoaderError("sqlite.error.empty_query")
+    # Strip trailing semicolon only; forbid multi-statement queries
+    cleaned_no_semi = cleaned.rstrip(";").strip()
+    if ";" in cleaned_no_semi:
+        raise LoaderError("sqlite.error.multi_statement")
+    lower_q = cleaned_no_semi.lower()
+    if not (lower_q.startswith("select") or lower_q.startswith("with")):
+        raise LoaderError("sqlite.error.readonly")
+    if _FORBIDDEN_SQL.search(cleaned_no_semi):
+        raise LoaderError("sqlite.error.forbidden_keyword")
+
+    tmp_path = _sqlite_bytes_to_temp(raw)
+    try:
+        conn = sqlite3.connect(f"file:{tmp_path}?mode=ro", uri=True)
+        df = pd.read_sql_query(cleaned_no_semi, conn)
+        conn.close()
+        return df
+    except Exception as exc:
+        raise LoaderError("load.error.parse", detail=str(exc)) from exc
+    finally:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+
 def load_file(
     raw: bytes,
     file_name: str,
@@ -223,13 +282,13 @@ def load_file(
     separator: str | None = None,
     encoding: str | None = None,
     sheet: str | None = None,
+    table: str | None = None,
     na_values: list[str] | None = None,
 ) -> tuple[pd.DataFrame, LoadReport]:
-    """Read any supported file. None for an option means "detect automatically"."""
+    """Read CSV, Excel, JSON, Parquet, or SQLite from raw bytes."""
     if not raw:
         raise LoaderError("load.error.empty")
     na_values = DEFAULT_NA_VALUES if na_values is None else na_values
-    # keep_default_na=False also disables "empty cell = missing", so add it back explicitly
     na_values = ["", *na_values]
     report = LoadReport(file_name=file_name, file_format=detect_format(file_name))
 
@@ -239,10 +298,11 @@ def load_file(
         df = _read_excel(raw, report, sheet, na_values)
     elif report.file_format == "json":
         df = _read_json(raw, report)
-    else:  # parquet
+    elif report.file_format == "sqlite":
+        df = _read_sqlite(raw, report, table)
+    else:
         df = pd.read_parquet(io.BytesIO(raw))
 
-    # Remove rows/columns that are completely empty (typical in Excel exports)
     before_rows, before_cols = df.shape
     df = df.dropna(how="all").dropna(axis=1, how="all").reset_index(drop=True)
     if df.empty:
@@ -260,3 +320,45 @@ def load_file(
 
     report.n_rows, report.n_cols = df.shape
     return df, report
+
+
+def export_dataframe(df: pd.DataFrame, fmt: str = "csv", table_name: str = "dataset") -> tuple[bytes, str, str]:
+    """Serialize a DataFrame into CSV, JSON, Excel, Parquet, or SQLite bytes.
+
+    Returns (payload_bytes, media_type, extension).
+    """
+    fmt_clean = fmt.lower().strip()
+    if fmt_clean == "json":
+        payload = df.to_json(orient="records", indent=2, date_format="iso").encode("utf-8")
+        return payload, "application/json", "json"
+    if fmt_clean in ("xlsx", "excel"):
+        buf = io.BytesIO()
+        df_out = df.copy()
+        # Excel cannot serialize timezone-aware datetimes directly
+        for c in df_out.columns:
+            if isinstance(df_out[c].dtype, pd.DatetimeTZDtype):
+                df_out[c] = df_out[c].dt.tz_localize(None)
+        with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+            df_out.to_excel(writer, index=False, sheet_name="Data")
+        return buf.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"
+    if fmt_clean == "parquet":
+        buf = io.BytesIO()
+        df.to_parquet(buf, index=False)
+        return buf.getvalue(), "application/octet-stream", "parquet"
+    if fmt_clean in ("sqlite", "db"):
+        tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        tmp_path = tmp.name
+        tmp.close()
+        try:
+            conn = sqlite3.connect(tmp_path)
+            df.to_sql(table_name or "dataset", conn, index=False, if_exists="replace")
+            conn.close()
+            payload = Path(tmp_path).read_bytes()
+            return payload, "application/x-sqlite3", "db"
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+
+    # Default CSV
+    payload = df.to_csv(index=False).encode("utf-8")
+    return payload, "text/csv", "csv"

@@ -1,226 +1,430 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  UploadCloud,
   Database,
   ShieldCheck,
-  SlidersHorizontal,
+  Wrench,
   BarChart3,
-  PieChart,
+  Layers,
+  Sparkles,
   BrainCircuit,
   ArrowRight,
-  TrendingUp,
+  ShoppingBag,
+  Cpu,
   GraduationCap,
-  Activity,
   CheckCircle2,
+  Loader2,
+  SlidersHorizontal,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/Card";
+import type { PageId, QualityReport, SystemStatus } from "@/types/api";
+import { api } from "@/lib/api";
+import { translations, type Language } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { api } from "@/lib/api";
-import { translations, Language } from "@/lib/i18n";
-import type { PageId } from "@/components/Sidebar";
 
 interface HomePageProps {
+  status: SystemStatus | null;
   lang: Language;
+  onRefreshStatus: () => Promise<void>;
   onNavigate: (page: PageId) => void;
-  onDatasetLoaded: () => void;
 }
 
-export function HomePage({ lang, onNavigate, onDatasetLoaded }: HomePageProps) {
+export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePageProps) {
   const t = translations[lang];
+  const { notify } = useTheme();
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const [quality, setQuality] = useState<QualityReport | null>(null);
 
-  const samples = [
-    {
-      id: "sales",
-      name: "Superstore Retail Sales",
-      filename: "sales.csv",
-      icon: TrendingUp,
-      rows: "2,000",
-      cols: "12",
-      badge: "Commerce",
-      description:
-        "Global store sales transactions with revenue, discounts, profit, customer regions, and categories.",
-    },
-    {
-      id: "students",
-      name: "Student Academic Performance",
-      filename: "students.csv",
-      icon: GraduationCap,
-      rows: "1,000",
-      cols: "8",
-      badge: "Education",
-      description:
-        "Exam scores, demographics, study hours, and parental education with missing values and outliers.",
-    },
-    {
-      id: "sensors",
-      name: "IoT Industrial Sensors",
-      filename: "sensors.csv",
-      icon: Activity,
-      rows: "5,000",
-      cols: "7",
-      badge: "Time-Series",
-      description:
-        "High-frequency sensor telemetry measuring temperature, pressure, vibration, and machinery anomalies.",
-    },
-  ];
+  useEffect(() => {
+    let active = true;
+    if (status?.has_data) {
+      api
+        .getQuality()
+        .then((q) => {
+          if (active) setQuality(q);
+        })
+        .catch(() => {});
+    } else {
+      setQuality(null);
+    }
+    return () => {
+      active = false;
+    };
+  }, [status?.has_data, status?.dataset_name, status?.rows, status?.recipe_steps, status?.use_cleaned]);
 
-  const handleLoadSample = async (sampleName: string) => {
+  const handleLoadSample = async (sampleId: string) => {
+    setLoadingSample(sampleId);
     try {
-      setLoadingSample(sampleName);
-      await api.loadSample(sampleName);
-      onDatasetLoaded();
+      await api.loadSample(sampleId);
+      await onRefreshStatus();
+      notify(lang === "en" ? `Loaded ${sampleId} dataset.` : `Jeu de données ${sampleId} chargé.`, "success");
       onNavigate("data");
-    } catch (err: any) {
-      alert(`Failed to load sample: ${err.message}`);
+    } catch (e: any) {
+      notify(e.message || "Failed to load sample", "error");
     } finally {
       setLoadingSample(null);
     }
   };
 
-  const featureCards = [
+  const handleFileUpload = async (file: File) => {
+    setUploading(true);
+    try {
+      await api.uploadDataset(file);
+      await onRefreshStatus();
+      notify(lang === "en" ? `Uploaded ${file.name}.` : `${file.name} importé.`, "success");
+      onNavigate("data");
+    } catch (e: any) {
+      notify(e.message || "Upload failed", "error");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const samples = [
     {
-      icon: Database,
-      title: t.home.features.ingestTitle,
-      desc: t.home.features.ingestDesc,
-      target: "data" as PageId,
+      id: "sales",
+      title: lang === "en" ? "Retail Sales & Profit" : "Ventes & Marges Retail",
+      desc:
+        lang === "en"
+          ? "E-commerce orders with dates, regions, categories, discounts, returns, and revenue."
+          : "Commandes e-commerce avec dates, régions, catégories, remises et chiffre d'affaires.",
+      rows: "2,015 rows",
+      domain: "Business / BI",
+      icon: ShoppingBag,
+      color: "text-indigo-500",
+      bg: "bg-indigo-500/10",
     },
     {
-      icon: ShieldCheck,
-      title: t.home.features.qualityTitle,
-      desc: t.home.features.qualityDesc,
-      target: "quality" as PageId,
+      id: "sensors",
+      title: lang === "en" ? "IoT Telemetry & Failures" : "Télémétrie IoT & Pannes",
+      desc:
+        lang === "en"
+          ? "Industrial timestamps with temperature, vibration, power draw, and failure labels."
+          : "Relevés industriels avec température, vibration, consommation et indicateur de panne.",
+      rows: "5,760 rows",
+      domain: "Engineering / IoT",
+      icon: Cpu,
+      color: "text-cyan-500",
+      bg: "bg-cyan-500/10",
     },
     {
-      icon: SlidersHorizontal,
-      title: t.home.features.prepareTitle,
-      desc: t.home.features.prepareDesc,
-      target: "prepare" as PageId,
-    },
-    {
-      icon: BarChart3,
-      title: t.home.features.visualizeTitle,
-      desc: t.home.features.visualizeDesc,
-      target: "visualize" as PageId,
-    },
-    {
-      icon: PieChart,
-      title: t.home.features.dashboardTitle,
-      desc: t.home.features.dashboardDesc,
-      target: "dashboard" as PageId,
-    },
-    {
-      icon: BrainCircuit,
-      title: t.home.features.mlTitle,
-      desc: t.home.features.mlDesc,
-      target: "ml" as PageId,
+      id: "students",
+      title: lang === "en" ? "Student Performance" : "Performance Étudiants",
+      desc:
+        lang === "en"
+          ? "Academic records covering study hours, attendance, midterm scores, and pass outcomes."
+          : "Données scolaires avec heures d'étude, présence, notes et réussite finale.",
+      rows: "1,000 rows",
+      domain: "Education / ML",
+      icon: GraduationCap,
+      color: "text-emerald-500",
+      bg: "bg-emerald-500/10",
     },
   ];
 
+  const capabilities = [
+    { icon: Database, title: t.home.features.ingestTitle, desc: t.home.features.ingestDesc, page: "data" as PageId },
+    { icon: ShieldCheck, title: t.home.features.qualityTitle, desc: t.home.features.qualityDesc, page: "quality" as PageId },
+    { icon: Wrench, title: t.home.features.prepareTitle, desc: t.home.features.prepareDesc, page: "prepare" as PageId },
+    { icon: BarChart3, title: t.home.features.visualizeTitle, desc: t.home.features.visualizeDesc, page: "visualize" as PageId },
+    { icon: Layers, title: t.home.features.dashboardTitle, desc: t.home.features.dashboardDesc, page: "dashboard" as PageId },
+    { icon: BrainCircuit, title: t.home.features.mlTitle, desc: t.home.features.mlDesc, page: "ml" as PageId },
+  ];
+
+  const workflowSteps: Array<{ step: string; title: string; page: PageId; icon: any }> = [
+    { step: "01", title: t.nav.data, page: "data", icon: Database },
+    { step: "02", title: t.nav.quality, page: "quality", icon: ShieldCheck },
+    { step: "03", title: t.nav.prepare, page: "prepare", icon: Wrench },
+    { step: "04", title: t.nav.visualize, page: "visualize", icon: BarChart3 },
+    { step: "05", title: t.nav.dashboard, page: "dashboard", icon: Layers },
+    { step: "06", title: t.nav.insights, page: "insights", icon: Sparkles },
+    { step: "07", title: t.nav.ml, page: "ml", icon: BrainCircuit },
+    { step: "08", title: t.nav.settings, page: "settings", icon: SlidersHorizontal },
+  ];
+
   return (
-    <div className="space-y-10 pb-12">
-      {/* Hero Section */}
-      <div className="rounded-xl border border-zinc-200 bg-gradient-to-b from-zinc-50 to-white p-8 dark:border-zinc-800 dark:from-zinc-900 dark:to-zinc-950">
-        <div className="max-w-2xl space-y-4">
-          <Badge variant="outline" className="border-zinc-300 dark:border-zinc-700 text-xs">
-            Architecture 2.0 Web Stack
-          </Badge>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            {t.home.title}
-          </h1>
-          <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            {t.home.subtitle}
-          </p>
-          <div className="pt-2 flex items-center space-x-3">
-            <Button onClick={() => onNavigate("data")} className="space-x-2 text-xs">
-              <span>{t.data.dropzoneTitle}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+    <div className="space-y-7 pb-8">
+      {/* Hero Banner */}
+      <div
+        className="relative overflow-hidden rounded-2xl border p-6 sm:p-8"
+        style={{
+          backgroundColor: "var(--surface-card)",
+          borderColor: "var(--surface-line)",
+        }}
+      >
+        <div
+          className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-15 blur-3xl"
+          style={{ backgroundColor: "var(--brand-accent)" }}
+        />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant="outline"
+                className="font-mono text-[11px]"
+                style={{ borderColor: "var(--brand-accent)", color: "var(--brand-accent)" }}
+              >
+                PyBI Studio v3.0
+              </Badge>
+              <Badge variant="secondary" className="text-[11px]">
+                34 Charts · 13 Transforms · 12 ML Models · SQLite
+              </Badge>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--text-main)" }}>
+              {t.home.title}
+            </h1>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+              {t.home.subtitle}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              onClick={() => onNavigate("data")}
+              className="gap-2"
+              style={{ backgroundColor: "var(--brand-accent)", color: "#ffffff" }}
+            >
+              <Database className="h-4 w-4" />
+              {status?.has_data
+                ? lang === "en"
+                  ? "Open Data Explorer"
+                  : "Ouvrir l'Explorateur"
+                : lang === "en"
+                ? "Upload Dataset"
+                : "Importer un Fichier"}
             </Button>
+            {status?.has_data && (
+              <Button variant="outline" onClick={() => onNavigate("dashboard")} className="gap-2">
+                <Layers className="h-4 w-4" />
+                {t.nav.dashboard}
+              </Button>
+            )}
           </div>
         </div>
+
+        {/* Active Dataset Quick KPIs */}
+        {status?.has_data && (
+          <div className="mt-6 grid grid-cols-2 gap-3 border-t pt-5 sm:grid-cols-4" style={{ borderColor: "var(--surface-line)" }}>
+            <div className="rounded-lg border p-3" style={{ backgroundColor: "var(--surface-card-2)", borderColor: "var(--surface-line)" }}>
+              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                {lang === "en" ? "Active Records" : "Lignes Actives"}
+              </div>
+              <div className="mt-1 font-mono text-xl font-bold">{status.rows.toLocaleString()}</div>
+            </div>
+            <div className="rounded-lg border p-3" style={{ backgroundColor: "var(--surface-card-2)", borderColor: "var(--surface-line)" }}>
+              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                {lang === "en" ? "Columns" : "Colonnes"}
+              </div>
+              <div className="mt-1 font-mono text-xl font-bold">{status.cols}</div>
+            </div>
+            <div className="rounded-lg border p-3" style={{ backgroundColor: "var(--surface-card-2)", borderColor: "var(--surface-line)" }}>
+              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                {lang === "en" ? "Health Score" : "Score Santé"}
+              </div>
+              <div className="mt-1 font-mono text-xl font-bold text-emerald-500">
+                {quality ? `${Math.round(quality.health_score)} / 100` : "—"}
+              </div>
+            </div>
+            <div className="rounded-lg border p-3" style={{ backgroundColor: "var(--surface-card-2)", borderColor: "var(--surface-line)" }}>
+              <div className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
+                {lang === "en" ? "Missing / Dupes" : "Manquants / Doublons"}
+              </div>
+              <div className="mt-1 font-mono text-sm font-semibold">
+                {quality ? `${quality.total_missing} NA · ${quality.duplicate_rows} dup` : "—"}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Quick Start Samples */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            {t.home.samplesTitle}
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {t.home.samplesSubtitle}
-          </p>
-        </div>
+      {/* Upload + Sample Datasets */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card className="lg:col-span-5">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <UploadCloud className="h-4 w-4" style={{ color: "var(--brand-accent)" }} />
+              {t.home.uploadTitle}
+            </CardTitle>
+            <CardDescription>{t.home.uploadSubtitle}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <label
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragActive(false);
+                if (e.dataTransfer.files?.[0]) {
+                  handleFileUpload(e.dataTransfer.files[0]);
+                }
+              }}
+              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-7 text-center transition-all"
+              style={{
+                borderColor: dragActive ? "var(--brand-accent)" : "var(--surface-line)",
+                backgroundColor: dragActive ? "var(--brand-accent-soft)" : "var(--surface-card-2)",
+              }}
+            >
+              <input
+                type="file"
+                className="hidden"
+                accept=".csv,.tsv,.txt,.xlsx,.xls,.json,.parquet,.db,.sqlite,.sqlite3"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) handleFileUpload(e.target.files[0]);
+                }}
+              />
+              {uploading ? (
+                <Loader2 className="h-8 w-8 animate-spin" style={{ color: "var(--brand-accent)" }} />
+              ) : (
+                <UploadCloud className="h-8 w-8" style={{ color: "var(--brand-accent)" }} />
+              )}
+              <div className="mt-3 text-sm font-semibold">
+                {uploading ? t.common.loading : t.data.dropzoneTitle}
+              </div>
+              <div className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                {t.data.dropzoneSubtitle}
+              </div>
+            </label>
+          </CardContent>
+        </Card>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {samples.map((s) => {
-            const Icon = s.icon;
-            const isLoading = loadingSample === s.id;
-            return (
-              <Card key={s.id} className="flex flex-col justify-between hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
-                <CardHeader className="space-y-3 pb-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <Badge variant="secondary" className="text-[10px]">
-                      {s.badge}
-                    </Badge>
-                  </div>
+        <Card className="lg:col-span-7">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">{t.home.samplesTitle}</CardTitle>
+            <CardDescription>{t.home.samplesSubtitle}</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {samples.map((s) => {
+              const Icon = s.icon;
+              const isLoaded = status?.dataset_name?.startsWith(s.id);
+              return (
+                <div
+                  key={s.id}
+                  className="flex flex-col justify-between rounded-xl border p-4 transition-all hover:shadow-sm"
+                  style={{
+                    backgroundColor: "var(--surface-card-2)",
+                    borderColor: isLoaded ? "var(--brand-accent)" : "var(--surface-line)",
+                  }}
+                >
                   <div>
-                    <CardTitle className="text-sm">{s.name}</CardTitle>
-                    <CardDescription className="mt-1 line-clamp-2">
-                      {s.description}
-                    </CardDescription>
+                    <div className="flex items-center justify-between">
+                      <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${s.bg}`}>
+                        <Icon className={`h-4 w-4 ${s.color}`} />
+                      </div>
+                      <Badge variant="outline" className="text-[10px]">
+                        {s.rows}
+                      </Badge>
+                    </div>
+                    <h3 className="mt-3 text-xs font-semibold">{s.title}</h3>
+                    <div className="text-[10px] font-medium" style={{ color: "var(--brand-accent)" }}>
+                      {s.domain}
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                      {s.desc}
+                    </p>
                   </div>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="mb-4 flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800">
-                    <span>{s.rows} rows</span>
-                    <span>{s.cols} columns</span>
-                  </div>
+
                   <Button
-                    variant="outline"
                     size="sm"
-                    className="w-full text-xs"
-                    disabled={isLoading}
+                    variant={isLoaded ? "secondary" : "default"}
+                    className="mt-4 w-full gap-1.5 text-xs"
+                    disabled={loadingSample !== null}
                     onClick={() => handleLoadSample(s.id)}
                   >
-                    {isLoading ? t.common.loading : t.home.loadSample}
+                    {loadingSample === s.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : isLoaded ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : (
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    )}
+                    {isLoaded ? (lang === "en" ? "Loaded" : "Chargé") : t.home.loadSample}
                   </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Workflow Features Grid */}
-      <div className="space-y-4">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-          Core BI Capabilities
-        </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {featureCards.map((f, i) => {
-            const Icon = f.icon;
-            return (
-              <Card
-                key={i}
-                className="cursor-pointer transition-all hover:border-zinc-400 hover:shadow-sm dark:hover:border-zinc-600"
-                onClick={() => onNavigate(f.target)}
-              >
-                <CardHeader className="p-5">
-                  <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200">
+      {/* Interactive Workflow Pipeline Strip */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">{t.home.workflowTitle}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+            {workflowSteps.map((w) => {
+              const Icon = w.icon;
+              const disabled = w.page !== "data" && w.page !== "settings" && !status?.has_data;
+              return (
+                <button
+                  key={w.step}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onNavigate(w.page)}
+                  className="flex flex-col items-start rounded-xl border p-3 text-left transition-all hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{
+                    backgroundColor: "var(--surface-card-2)",
+                    borderColor: "var(--surface-line)",
+                  }}
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span className="font-mono text-[10px] font-bold" style={{ color: "var(--brand-accent)" }}>
+                      {w.step}
+                    </span>
+                    <Icon className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
+                  </div>
+                  <div className="mt-2 text-xs font-semibold leading-tight">{w.title}</div>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Capabilities Grid */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {capabilities.map((cap) => {
+          const Icon = cap.icon;
+          const disabled = cap.page !== "data" && !status?.has_data;
+          return (
+            <Card key={cap.title} className="transition-all hover:shadow-md">
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <div
+                    className="flex h-9 w-9 items-center justify-center rounded-lg"
+                    style={{ backgroundColor: "var(--brand-accent-soft)", color: "var(--brand-accent)" }}
+                  >
                     <Icon className="h-4 w-4" />
                   </div>
-                  <CardTitle className="text-xs font-semibold">{f.title}</CardTitle>
-                  <CardDescription className="text-[11px] leading-relaxed">
-                    {f.desc}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            );
-          })}
-        </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={disabled}
+                    onClick={() => onNavigate(cap.page)}
+                    className="h-7 gap-1 px-2 text-xs"
+                  >
+                    {lang === "en" ? "Open" : "Ouvrir"}
+                    <ArrowRight className="h-3 w-3" />
+                  </Button>
+                </div>
+                <CardTitle className="pt-2 text-sm">{cap.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                  {cap.desc}
+                </p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );

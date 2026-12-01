@@ -1,13 +1,8 @@
 """Replayable data preparation recipe.
 
-A Recipe is an ordered list of declarative cleaning Steps (drop missing, fill,
-cast, filter, derive, etc.) that can be:
-- Executed sequentially on a DataFrame
-- Inspected with before/after row & column counts
-- Toggled on/off, reordered, or undone
-- Serialized to/from JSON and replayed on a new dataset with matching columns
-
-Pure Python logic: no Streamlit imports -> fully unit-testable.
+A Recipe is an ordered list of declarative cleaning Steps that can be executed
+sequentially, inspected with row/column deltas, toggled, reordered, undone,
+and serialized to/from JSON for cross-file replay.
 """
 from __future__ import annotations
 
@@ -55,6 +50,42 @@ class Step:
         )
 
 
+def format_step_description(step: Step) -> str:
+    """Return a concise human-readable description if none was provided."""
+    if step.description:
+        return step.description
+    p = step.params
+    op = step.op
+    if op == "drop_duplicates":
+        return "Remove duplicate rows"
+    if op == "drop_na":
+        cols = p.get("columns")
+        return f"Drop missing rows in {', '.join(cols)}" if cols else "Drop rows with any missing values"
+    if op == "fill_na":
+        return f"Fill missing in '{p.get('column')}' using {p.get('strategy', 'mean')}"
+    if op == "drop_columns":
+        return f"Drop columns: {', '.join(p.get('columns', []))}"
+    if op == "rename_column":
+        return f"Rename '{p.get('old_name')}' -> '{p.get('new_name')}'"
+    if op == "cast_type":
+        return f"Cast '{p.get('column')}' to {p.get('target_type')}"
+    if op == "filter_rows":
+        return f"Filter '{p.get('column')}' {p.get('operator')} {p.get('value', '')}"
+    if op == "cap_outliers":
+        return f"Cap outliers in '{p.get('column')}' ({p.get('method', 'iqr')})"
+    if op == "derive_column":
+        return f"{p.get('new_column')} = {p.get('formula')}"
+    if op == "bin_column":
+        return f"Bin '{p.get('column')}' into {p.get('n_bins', p.get('bins', 4))} buckets"
+    if op == "extract_date_parts":
+        return f"Extract {', '.join(p.get('parts', []))} from '{p.get('column')}'"
+    if op == "replace_value":
+        return f"Replace '{p.get('old_value')}' -> '{p.get('new_value')}' in '{p.get('column')}'"
+    if op == "strip_whitespace":
+        return f"Normalize text ({p.get('case_mode', 'none')}) in '{p.get('column')}'"
+    return op
+
+
 class Recipe:
     """An ordered list of cleaning steps."""
 
@@ -65,6 +96,8 @@ class Recipe:
         if op not in TRANSFORM_REGISTRY:
             raise TransformError(f"Unknown operation '{op}'")
         step = Step(op=op, params=params, description=description)
+        if not step.description:
+            step.description = format_step_description(step)
         self.steps.append(step)
         return step
 
@@ -104,10 +137,12 @@ class Recipe:
         for s in self.steps:
             if not s.enabled:
                 continue
-            # Check referenced columns
             col = s.params.get("column")
-            if col and col not in cols:
+            if col and col not in ("(all)", "*") and col not in cols:
                 issues.append(f"Step '{s.op}': column '{col}' does not exist")
+            old_name = s.params.get("old_name")
+            if old_name and old_name not in cols:
+                issues.append(f"Step '{s.op}': column '{old_name}' does not exist")
             cols_list = s.params.get("columns")
             if cols_list:
                 missing = [c for c in cols_list if c not in cols]
@@ -143,7 +178,6 @@ class Recipe:
                 continue
 
             try:
-                # Pass params as keyword arguments
                 transformed = func(current_df, **step.params)
                 r_after, c_after = transformed.shape
                 results.append(

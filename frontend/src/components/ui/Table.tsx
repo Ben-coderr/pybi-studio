@@ -3,14 +3,14 @@ import { cn } from "@/lib/utils";
 
 export function Table({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="relative w-full overflow-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-      <table className={cn("w-full caption-bottom text-xs", className)} {...props} />
+    <div className="relative w-full overflow-auto rounded-lg border border-[var(--surface-line)]">
+      <table className={cn("w-full caption-bottom text-xs text-[var(--text-main)]", className)} {...props} />
     </div>
   );
 }
 
 export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("[&_tr]:border-b bg-zinc-50 dark:bg-zinc-900", className)} {...props} />;
+  return <thead className={cn("[&_tr]:border-b bg-[var(--surface-card-2)]", className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -21,7 +21,7 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
   return (
     <tr
       className={cn(
-        "border-b border-zinc-200 transition-colors hover:bg-zinc-50/50 data-[state=selected]:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-900/50 dark:data-[state=selected]:bg-zinc-800",
+        "border-b border-[var(--surface-line)] transition-colors hover:bg-[var(--surface-card-2)]/60 data-[state=selected]:bg-[var(--surface-card-2)]",
         className
       )}
       {...props}
