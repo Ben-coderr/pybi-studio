@@ -223,6 +223,47 @@ Fill one entry per significant AI interaction. The brief asks for: the actual pr
 
 ---
 
+## Entry 10 — 2026-11-12 — Interface rewrite: Streamlit → FastAPI + React
+**Prompt (verbatim):** _TODO (author): paste from the session history — not recorded at the time._
+**Output (summary / files):** `backend/` (FastAPI, 8 routers), `frontend/` (React + TS + Vite + Tailwind, 9 pages), `core/chart_catalog.py`; removed `app.py`, `views/`, `ui/`, `i18n/`, Streamlit UI tests.
+**Kept / changed / rejected — and why:** _TODO (author)._
+**Verification:** _TODO (author)._
+
+---
+
+## Entry 11 — 2026-12-01 — Critical audit and corrections (Claude Opus 5.5, Claude Code)
+**Prompt (verbatim):**
+1. "i want you to critisize this project from everything and make sure everything if its working critisize even the ui and ux and design + brand identity", then "there is aa picture that has what should be exactly in this project check it too"
+2. "go for it" (fix the demo-breaking bugs, smart defaults, ML reporting)
+3. "go on" (commit, rewrite the docs)
+
+**Output (summary / files):**
+- Audit report with severity-ranked findings, checked by running code and by driving the app in a browser.
+- Fixes in `core/{transforms,profiler,filters,charts,recommender,report,ml}.py`, `backend/{app,state}.py`, `backend/routers/*`, `frontend/src/pages/{VisualizePage,MLPage}.tsx` and `dev.py`.
+- New `tests/test_regressions.py` and new ML tests.
+- Rewrote `docs/technical_report.md` and `docs/demo_rehearsal.md`; updated `docs/ai_use_report.md`.
+
+**Kept / changed / rejected — and why:**
+- Fixed the problems that could break the live demo or give misleading results first.
+- UI/UX and brand-identity findings are recorded but not yet acted on.
+- The old generality figures in the reports were wrong; they were replaced with recomputed ones.
+
+**Problems encountered:**
+- Earlier AI-generated code had:
+  - an unescaped Jinja template (XSS);
+  - an unbounded `ast.Pow` (denial of service);
+  - a hard-coded baseline F1 = 0;
+  - a starter dashboard that summed unit prices.
+- The existing tests only asserted HTTP 200, so none of this was caught.
+- NLQ fails on French and "by month" phrasing; still open.
+
+**Verification:**
+- `pytest -q` → 125 passed. `tsc --noEmit` clean; production build OK.
+- Dashboard, Visualization and ML pages re-checked in a browser.
+- Each live-modification recipe in the demo guide was applied in a scratch worktree and tested.
+
+---
+
 <!-- Template
 ## Entry N — YYYY-MM-DD — Topic
 **Prompt (verbatim):**

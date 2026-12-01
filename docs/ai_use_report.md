@@ -4,7 +4,8 @@
 **Author:** Abdenour Benkorich  
 **Project:** PyBI Studio (Self-Service Business Intelligence Web Application)  
 **AI Systems Used:** Anthropic Claude Opus 5.5 (`claude-opus-5-5` via Claude Code CLI) & Google Gemini CLI  
-**Verification Framework:** `pytest` (108 tests), Streamlit `AppTest` headless runner, cross-domain test suite  
+**Verification Framework:** `pytest` (125 tests incl. 20 audit regression tests), TypeScript `tsc`, manual browser checks, cross-domain test suite  
+**Application version:** 3.0 — FastAPI + React (versions 1–2 used Streamlit; see Phase 10)  
 
 ---
 
@@ -18,9 +19,9 @@ The primary design motto enforced throughout development was:
 > *"A polished UI cannot make up for code you cannot explain."*
 
 To uphold this standard:
-1. **Zero Streamlit imports in business logic:** All computation resides in pure-Python modules under `core/`, completely decoupled from the UI (`views/`). Every module is tested via automated unit tests.
+1. **Zero UI imports in business logic:** All computation resides in pure-Python modules under `core/`, completely decoupled from the UI. This held through the interface rewrite (Streamlit `views/` → FastAPI `backend/` + React `frontend/`): no analytics code had to change.
 2. **Declarative JSON specifications:** User interactions (transformations, chart configurations, filters, KPIs, and dashboards) are modeled as declarative Python `dataclasses` serializable to JSON. No arbitrary Python code is generated or executed at runtime.
-3. **Rigorous verification:** Every AI-generated function was validated against a 108-test automated test suite and manually exercised across four domain datasets.
+3. **Verification:** AI-generated functions were validated with automated tests and manual runs on four domain datasets. A later AI-assisted critical audit (Phase 11) showed that many tests only checked that a request returned HTTP 200, and it found real bugs they had missed. Those bugs are documented in Section 5 and now covered by behavioural tests.
 
 This report documents all AI interactions, prompts, generated outputs, rejections/modifications, bug diagnoses, and verification procedures.
 
@@ -36,7 +37,7 @@ This report documents all AI interactions, prompts, generated outputs, rejection
 Rather than issuing broad prompts such as *"create a Power BI clone in Python"*, which produce fragile monolithic scripts, an **iterative, component-based prompting methodology** was enforced:
 
 1. **Schema-First Prompting:** Defining data models (`Step`, `Recipe`, `ChartSpec`, `KPISpec`, `DashboardSpec`) before prompting for implementation code.
-2. **Separation of Concerns:** Explicitly prompting for pure-Python computation in `core/` with zero UI dependencies, followed by separate prompts for Streamlit view bindings in `views/`.
+2. **Separation of Concerns:** Explicitly prompting for pure-Python computation in `core/` with zero UI dependencies, followed by separate prompts for the UI layer (Streamlit `views/` in v1, FastAPI routers + React pages in v3).
 3. **Defensive Programming & Constraints:** Forcing explicit constraints into prompts (e.g., *"Do not use eval(); use Python's `ast` parser to validate formulas"*, *"Do not depend on SHAP; use scikit-learn's permutation_importance"*).
 4. **Test-Driven Generation:** Coupling implementation requests with corresponding unit test expectations in `tests/`.
 
@@ -44,7 +45,7 @@ Rather than issuing broad prompts such as *"create a Power BI clone in Python"*,
 
 ## 3. Chronological Interaction Synthesis (Milestone Log)
 
-The development followed an 18-day planned lifecycle, summarized across nine key interaction phases logged in [`docs/prompts_log.md`](file:///Users/mac/Library/CloudStorage/GoogleDrive-benkorich.abdenour@gmail.com/My%20Drive/mac%20downloads/Work/visualisation-project/docs/prompts_log.md).
+The development followed an 18-day planned lifecycle, summarized across eleven interaction phases (Phases 1–9 are logged in [`docs/prompts_log.md`](prompts_log.md)).
 
 ```mermaid
 flowchart TD
@@ -56,6 +57,8 @@ flowchart TD
     E6 --> E7["Phase 7: Days 8-9 Dashboard, KPIs & Export"]
     E7 --> E8["Phase 8: Days 10-12 Explainable ML & Insights"]
     E8 --> E9["Phase 9: Days 13-18 NLQ, Generality & Docs"]
+    E9 --> E10["Phase 10: v3 pivot to FastAPI + React"]
+    E10 --> E11["Phase 11: Critical audit & corrections"]
 ```
 
 ### Phase 1: Problem Ingestion & Master Planning (Entry 1)
@@ -104,6 +107,32 @@ flowchart TD
 - **Prompt:** Implement privacy-preserving schema-only NLQ translation (`core/nlq.py`) with offline fallback parser; implement `tests/test_generality.py` executing the end-to-end pipeline across 4 diverse domains; apply modern styling (`assets/style.css`) and achieve 100% i18n parity.
 - **Output:** Schema-only NLQ engine, 108 passing automated tests, custom light theme CSS, synchronized `en.json`/`fr.json`.
 
+### Phase 10: Interface Rewrite — Streamlit → FastAPI + React (2026-11-12)
+> **TODO (author):** paste the actual prompts used for this phase, from the Claude Code / Gemini session history. They were not recorded in `prompts_log.md`. The brief requires *actual significant prompts*, so do not paraphrase from memory.
+- **Prompt:** _[to be filled from session history]_
+- **Output:** `backend/` (FastAPI app, session state, 8 routers, Pydantic schemas); `frontend/` (React 18 + TypeScript + Vite + Tailwind, 9 pages, typed API client, EN/FR dictionary, theme provider); `core/chart_catalog.py` (34 chart guides). Removed `app.py`, `views/`, `ui/`, `i18n/*.json`, `assets/style.css` and the Streamlit `AppTest` UI tests.
+- **Human Decision:** _[author: state why you chose to leave Streamlit. The technical report §2.1 gives the reasons: full-script reruns on every interaction, limited dashboard layout control, and `core/` already being UI-free.]_
+- **Kept / changed:** `core/` reused unchanged. Follow-up commits fixed QualityPage fix-application parameters and added recipe operation aliases.
+
+### Phase 11: Critical Audit and Corrections (2026-12-01)
+- **Tool:** Claude Opus 5.5 via Claude Code. It ran one review sub-agent for the backend, one fix sub-agent for ML, and drove the browser to test the UI.
+- **Actual prompts (verbatim):**
+  1. *"i want you to critisize this project from everything and make sure everything if its working critisize even the ui and ux and design + brand identity"*, followed by *"there is aa picture that has what should be exactly in this project check it too"* (the course brief photo).
+  2. *"go for it"*: approval to fix the demo-breaking bugs, make chart defaults meaningful, and repair ML reporting.
+  3. *"go on"*: approval to commit the work and rewrite these documents.
+- **Generated output (audit):** a prioritized list of findings, each verified by running code where possible.
+  - Critical: XSS in the HTML report; server exposed with CORS `*` and no authentication; formula `9**9**9**9` hanging the server.
+  - High: failed recipe steps reported as success; type overrides lost; wrong number parsing; misleading ML baselines and summaries.
+  - Product: the starter dashboard summed unit prices. The docs still described the deleted Streamlit app.
+  - UI/UX: no URL routing, broken phone layout, redundant navigation, partial French translation, no distinct brand identity.
+- **Generated output (fixes):** see Section 5, Bugs 7–14, and `tests/test_regressions.py` plus the new tests in `tests/test_ml.py`.
+- **Human Decision / Verification:**
+  - Reviewed the findings and chose which to fix first (the issues that could break the live demo, plus misleading results).
+  - Re-ran the full suite: 125 passed. Ran `tsc` and a production build.
+  - Re-checked the dashboard, Visualization and ML pages in a real browser.
+  - Replaced the generality numbers in both reports with freshly computed ones (Section 6).
+  - UI/UX and brand-identity findings were recorded but **not yet** acted on.
+
 ---
 
 ## 4. Critical Evaluation: Kept, Modified, and Rejected
@@ -119,6 +148,10 @@ The following matrix documents specific instances where AI proposals were scruti
 | **Chart Recommendations** | Use an LLM to recommend chart types | **REJECTED.** Implemented deterministic, rule-based heuristics scoring candidate charts from 0 to 100. | Rule-based heuristics run in under 2ms, cost zero API tokens, never hallucinate, and are 100% explainable in an oral defense. |
 | **Automated Insights** | Call LLM to summarize data patterns | **REJECTED.** Implemented pure statistical algorithms (Pearson correlation, linear regression slope, Pareto ratios). | Guarantees statistical validity, deterministic outputs, and instant offline execution. |
 | **Missing Category Handling** | Default pandas NA replacement | **MODIFIED.** Detected `"None"` as a valid category in education data; added explicit empty string handling. | Prevents silent data corruption and incorrect missingness inflation. |
+| **Formula exponent** (`derive_column`) | AST whitelist allowed `ast.Pow` with any operands | **MODIFIED (Phase 11).** Exponent must be a constant in [-10, 10]. | `9**9**9**9` passed validation and froze a server thread. A whitelist of node *types* is not enough; values matter too. |
+| **HTML report templating** | `jinja2.Template(...)` without autoescape | **MODIFIED (Phase 11).** `Environment(autoescape=True)`, and the accent colour must be a hex code. | A file named `<img onerror=…>.csv` executed script in the exported report. |
+| **ML baseline reporting** | Baseline F1 hard-coded to 0; summary always claimed to "beat" the baseline | **MODIFIED (Phase 11).** Real dummy-model metrics, plus a conditional verdict (useful / weak / not useful). | A model that only tied the majority baseline was presented as an improvement. |
+| **Chart defaults** | First numeric column, `sum` aggregation | **MODIFIED (Phase 11).** Sum additive measures (revenue), average intensive ones (price, score); bucket dates. | The default chart and starter KPI summed unit prices, which means nothing. |
 | **UI State Propagation** | Store transformed DataFrames directly in session state | **MODIFIED.** Implemented pipeline architecture: `get_working_df()` applies `Recipe` dynamically to cached `typed_df`. | Ensures transforms can be toggled, reordered, or undone without irreversible state mutation. |
 
 ---
@@ -157,6 +190,39 @@ During the engineering process, several non-trivial bugs arose from library upda
 - **Root Cause:** The test script supplied placeholder column names (`'study_hours'`, `'attendance'`) that did not match the generated dataset (`'study_hours_week'`, `'attendance_rate'`).
 - **Resolution:** Synchronized test column parameters with the exact dataset schema and modified `views/ml.py` to automatically fall back to `recommended_features` when the multiselect widget is empty.
 
+### Bug 7: Failed Recipe Steps Reported as Success (Phase 11)
+- **Symptom:** A `math_op` on the column `Unit Price` returned `{"success": true}`, but no column was created.
+- **Root Cause:** The generated formula `Unit Price * 2` is a syntax error. `Recipe.apply()` recorded the failure, but `recompute_working_df()` discarded the results and the route returned success anyway.
+- **Resolution:** Store per-step errors in the session. Roll back and return HTTP 400 when a new step fails. Quote column names with backticks.
+
+### Bug 8: Semantic Type Overrides Lost After Any Recipe Step (Phase 11)
+- **Root Cause:** `active_profiles` compared the cleaned column's dtype with the *raw* dtype saved in the profile. Every converted column looked "changed" and was re-inferred.
+- **Resolution:** Compare against the dtype in `typed_df` instead.
+
+### Bug 9: Number Parsing Corrupted Thousands Separators (Phase 11)
+- **Symptom:** `"1,234"` became `1.234` and `"1.234,56"` became `1.23456`.
+- **Resolution:** In each value, the last separator is the decimal mark. A comma is treated as a thousands separator only if every comma-only value in the column has 3-digit groups.
+
+### Bug 10: Report XSS, Open CORS and Formula Denial of Service (Phase 11)
+- See the Section 4 table. Fixed with autoescaping, a localhost-only bind, restricted CORS and the exponent limit.
+
+### Bug 11: Non-ASCII File Names Broke Downloads (Phase 11)
+- **Symptom:** Exporting `données.csv` returned HTTP 500.
+- **Root Cause:** HTTP headers are Latin-1 only.
+- **Resolution:** An RFC 5987 `filename*=UTF-8''…` header with an ASCII fallback.
+
+### Bug 12: One Malformed Filter Broke the Whole Dashboard (Phase 11)
+- **Symptom:** After `numeric_range ["abc"]` was saved, every dashboard request returned HTTP 500 until the filters were cleared.
+- **Resolution:** Filters are validated when saved (HTTP 400 with a clear message). Dates on time-zoned columns are handled.
+
+### Bug 13: Chart Crash When the Same Column Is Used Twice (Phase 11)
+- **Symptom:** X = Y or colour = Y gave `cannot insert …, already exists`.
+- **Resolution:** The aggregated column is renamed when it collides with a grouping column.
+
+### Bug 14: Misleading ML Evaluation (Phase 11)
+- **Symptom:** On a target with 4% positives, 14 of 30 random seeds produced a test set with no positives at all, and the summary said the model "beats" a baseline it only tied.
+- **Resolution:** Stratified splits, real baseline metrics, macro-F1 ranking, a verdict banner, an honest "importance unavailable" message, and what-if inputs converted to the training data types.
+
 ---
 
 ## 6. Verification & Quality Assurance Architecture
@@ -164,37 +230,30 @@ During the engineering process, several non-trivial bugs arose from library upda
 Verification was not conducted as an afterthought, but as an integral gating mechanism across every milestone:
 
 ```
-Total Test Suite: 108 Passed in 45.23s
-├── Unit Tests (Pure Logic):
-│   ├── test_loader.py (13 tests)        - Ingestion, encodings, separators, corrupt formats
-│   ├── test_profiler.py (11 tests)      - Semantic type deduction, conversion loss
-│   ├── test_quality.py (6 tests)        - Health scores, IQR outliers, 1-click suggestions
-│   ├── test_recipe.py (8 tests)         - 11 transforms, step reordering, JSON serialization
-│   ├── test_charts.py (5 tests)         - 10 Plotly chart architectures, edge cases
-│   ├── test_recommender.py (4 tests)    - Rule-based heuristics for 1, 2, 3 columns
-│   ├── test_dashboard.py (4 tests)      - Cross-filters, KPIs, .pybi.json save/load, HTML export
-│   ├── test_ml.py (6 tests)             - Auto-task, pipelines, permutation importance, What-If
-│   ├── test_insights.py (3 tests)       - Correlations, trends, Pareto, group mean gaps
-│   ├── test_nlq.py (5 tests)            - Schema-only queries, JSON validation, offline fallback
-│   ├── test_samples.py (3 tests)        - Reproducibility and quality flaws of synthetic data
-│   └── test_i18n.py (2 tests)           - 100% key parity between en.json and fr.json
-├── Headless UI Tests (Streamlit AppTest):
-│   └── test_app_ui.py (34 tests)        - Renders all 7 pages in EN & FR, executes user flows
-└── Multi-Domain Generality Verification:
-    └── test_generality.py (4 tests)     - End-to-end execution on Business, Education, Engineering, Healthcare
+Total Test Suite: 125 passed in ~17s   (python -m pytest -q)
+├── test_loader.py (16)        ├── test_profiler.py (18)     ├── test_quality.py (6)
+├── test_recipe.py (8)         ├── test_charts.py (5)        ├── test_dashboard.py (4)
+├── test_ml.py (13)            ├── test_insights.py (5)      ├── test_nlq.py (5)
+├── test_samples.py (4)        ├── test_i18n.py (1)          ├── test_generality.py (4)
+├── test_api.py (11)           ├── test_v3_api.py (5)
+└── test_regressions.py (20)   — one behavioural test per bug found in the Phase 11 audit
+Frontend: `tsc --noEmit` clean; production build verified; pages checked in a real browser.
+(The 34 Streamlit AppTest UI tests were removed with the Streamlit interface in Phase 10.)
 ```
 
 ### Generality Verification Across Four Domains
-The test suite `tests/test_generality.py` validates that PyBI Studio executes its complete lifecycle (ingest $\to$ profile $\to$ quality $\to$ clean $\to$ chart $\to$ filter $\to$ KPI $\to$ insights $\to$ ML) across four distinct domains without a single line of domain-specific code:
+`tests/test_generality.py` runs the full lifecycle (ingest → profile → quality → clean → chart → filter → KPI → insights → ML) on four domains without any domain-specific code.
 
-1. **Business Domain (`sales.csv`):** 2,000 transactions, mixed currency/percentages, missing satisfaction ratings, bulk purchase outliers.
-   - *Outcome:* Health score 84/100; successfully cleans outliers; trains revenue regression ($R^2 = 0.94$); detects Pareto concentration in high-tier clients.
-2. **Education Domain (`students.csv`):** 1,000 academic records, inconsistent boolean representations, missing parent education.
-   - *Outcome:* Health score 88/100; deduplicates records; trains score regression ($R^2 = 0.89$); highlights attendance as #1 driver.
-3. **Engineering Domain (`sensors.csv`):** 5,800 telemetry rows, extreme temperature spikes, sensor drift.
-   - *Outcome:* Health score 92/100; caps sensor spikes; trains failure classifier (98.2% accuracy vs 95.6% baseline).
-4. **Healthcare Domain (`patients.csv`):** 300 clinical profiles, missing lab results, categorical recovery milestones.
-   - *Outcome:* Health score 96/100; imputes clinical values; trains recovery classification (74.5% accuracy vs 70.0% baseline).
+> **Correction:** earlier versions of this report gave figures (e.g. sales 2,000 × 9 rows, sensors "98.2% accuracy vs 95.6%") that did not match the current data or code. The table below was recomputed on 2026-12-01 with a random forest on all recommended features.
+
+| Domain | Rows × Cols | Health | Target | Model vs baseline | Verdict |
+|---|---|---|---|---|---|
+| Business (`sales.csv`) | 2,015 × 11 | 96 | revenue | R² 0.973 vs 0.000 | useful* |
+| Education (`students.csv`) | 1,000 × 12 | 99 | final_score | R² 0.791 vs 0.000 | useful |
+| Engineering (`sensors.csv`) | 5,760 × 8 | 100 | failure | macro-F1 0.576 vs 0.489 | not useful |
+| Healthcare (`patients.csv`, generated) | 300 × 9 | 100 | recovery_status | macro-F1 0.278 vs 0.278 | not useful |
+
+\*Revenue is generated from price × quantity × (1 − discount) × growth, so a high R² is expected and not impressive. The value is also unstable: one 116k order swings R² between 0.0 and 0.98 across random seeds, and filtering it out gives 0.95–0.99 on every seed (found while verifying the demo script in Phase 11). The "not useful" verdicts are correct: the sensor model mostly misses the rare failures, and the healthcare target is random.
 
 ---
 
@@ -204,9 +263,9 @@ The author possesses full intellectual ownership of every line of code in PyBI S
 
 1. **Explain Any Code Segment On Demand:** Walk through the data flow from `raw_df` to `typed_df`, dynamic `Recipe` application, conjunctive filtering, and view rendering.
 2. **Demonstrate Design Choices:** Articulate why semantic types supersede pandas storage dtypes, why declarative JSON specs provide security and reusability, and why permutation importance provides intuitive model explainability.
-3. **Perform Live Code Modifications:** Execute professor-requested modifications live within minutes (e.g., adding a new chart type, cleaning transform, KPI metric, or ML algorithm) by leveraging the modular registry architecture.
+3. **Perform Live Code Modifications:** Execute professor-requested modifications live (e.g., a new chart type, cleaning transform, KPI metric or ML algorithm). Most changes touch one `core/` function plus, when a new control is needed, one React page. See the rehearsed modifications in the demo guide.
 
-Detailed rehearsal notes, code snippets, and defense Q&A are compiled in [`docs/demo_rehearsal.md`](file:///Users/mac/Library/CloudStorage/GoogleDrive-benkorich.abdenour@gmail.com/My%20Drive/mac%20downloads/Work/visualisation-project/docs/demo_rehearsal.md).
+Detailed rehearsal notes, code snippets, and defense Q&A are compiled in [`docs/demo_rehearsal.md`](demo_rehearsal.md).
 
 ---
 
