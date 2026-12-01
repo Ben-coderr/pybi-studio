@@ -30,7 +30,7 @@ export function InsightsPage({ status, lang, onRefreshStatus, onNavigate }: Insi
       const list = await api.getInsights();
       setInsights(list);
     } catch (e: any) {
-      notify(e.message || "Failed to generate insights", "error");
+      notify(e.message || (lang === "en" ? "Failed to generate insights" : "Impossible de générer les insights"), "error");
     } finally {
       setLoading(false);
     }
@@ -57,7 +57,7 @@ export function InsightsPage({ status, lang, onRefreshStatus, onNavigate }: Insi
           <Sparkles className="h-10 w-10 mb-3" style={{ color: "var(--brand-accent)" }} />
           <h2 className="text-base font-semibold">{t.common.noData}</h2>
           <Button className="mt-4" variant="outline" onClick={() => onNavigate("home")}>
-            {lang === "en" ? "Load a Dataset" : "Charger un Jeu"}
+            {t.shared.loadDataset}
           </Button>
         </CardContent>
       </Card>
@@ -95,7 +95,7 @@ export function InsightsPage({ status, lang, onRefreshStatus, onNavigate }: Insi
                   : { backgroundColor: "var(--surface-card)", borderColor: "var(--surface-line)", color: "var(--text-muted)" }
               }
             >
-              {cat}
+              {t.insights.categories[cat] ?? cat}
             </button>
           ))}
         </div>
@@ -120,7 +120,7 @@ export function InsightsPage({ status, lang, onRefreshStatus, onNavigate }: Insi
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-[10px] uppercase">
-                        {ins.category}
+                        {t.insights.categories[ins.category] ?? ins.category}
                       </Badge>
                       <Badge variant="success" className="font-mono text-[10px]">
                         {Math.round(ins.importance)}/100

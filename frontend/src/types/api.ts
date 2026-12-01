@@ -183,6 +183,10 @@ export interface ChartCatalogItem {
   id: string;
   name: string;
   category: string;
+  name_fr?: string;
+  category_fr?: string;
+  guide_fr?: string;
+  importance_fr?: string;
   dataNeeded: string;
   keywords: string;
   guide: string;

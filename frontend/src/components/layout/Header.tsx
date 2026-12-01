@@ -44,7 +44,7 @@ export function Header({
 
   const reportUrl = `/api/dashboard/export/html?dark=${isDark}&accent=${encodeURIComponent(
     accentHex
-  )}&title=${encodeURIComponent((status?.dataset_name || settings.brandName || "PyBI Studio") + " Report")}`;
+  )}&title=${encodeURIComponent((status?.dataset_name || settings.brandName || "PyBI Studio") + (lang === "en" ? " Report" : " – Rapport"))}`;
 
   return (
     <header
@@ -113,7 +113,11 @@ export function Header({
           variant="outline"
           size="sm"
           onClick={handleQuickThemeToggle}
-          title={isDark ? "Switch to Light mode" : "Switch to Dark mode"}
+          title={
+            isDark
+              ? lang === "en" ? "Switch to Light mode" : "Passer en mode clair"
+              : lang === "en" ? "Switch to Dark mode" : "Passer en mode sombre"
+          }
           className="h-8 w-8 p-0"
         >
           {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
@@ -143,7 +147,7 @@ export function Header({
                     onResetSession();
                   }}
                   className="rounded p-1 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400"
-                  title="Confirm reset"
+                  title={lang === "en" ? "Confirm reset" : "Confirmer la réinitialisation"}
                 >
                   <Check className="h-3.5 w-3.5" />
                 </button>
@@ -151,7 +155,7 @@ export function Header({
                   type="button"
                   onClick={() => setConfirmReset(false)}
                   className="rounded p-1 text-zinc-500 hover:bg-zinc-500/10"
-                  title="Cancel"
+                  title={t.common.cancel}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

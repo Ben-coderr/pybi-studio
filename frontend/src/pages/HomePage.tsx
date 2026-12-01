@@ -64,7 +64,7 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
       notify(lang === "en" ? `Loaded ${sampleId} dataset.` : `Jeu de données ${sampleId} chargé.`, "success");
       onNavigate("data");
     } catch (e: any) {
-      notify(e.message || "Failed to load sample", "error");
+      notify(e.message || (lang === "en" ? "Failed to load sample" : "Impossible de charger l'échantillon"), "error");
     } finally {
       setLoadingSample(null);
     }
@@ -78,7 +78,7 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
       notify(lang === "en" ? `Uploaded ${file.name}.` : `${file.name} importé.`, "success");
       onNavigate("data");
     } catch (e: any) {
-      notify(e.message || "Upload failed", "error");
+      notify(e.message || t.shared.errors.uploadFailed, "error");
     } finally {
       setUploading(false);
     }
@@ -92,8 +92,8 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
         lang === "en"
           ? "E-commerce orders with dates, regions, categories, discounts, returns, and revenue."
           : "Commandes e-commerce avec dates, régions, catégories, remises et chiffre d'affaires.",
-      rows: "2,015 rows",
-      domain: "Business / BI",
+      rows: lang === "en" ? "2,015 rows" : "2 015 lignes",
+      domain: lang === "en" ? "Business / BI" : "Commerce / BI",
       icon: ShoppingBag,
       color: "text-indigo-500",
       bg: "bg-indigo-500/10",
@@ -105,8 +105,8 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
         lang === "en"
           ? "Industrial timestamps with temperature, vibration, power draw, and failure labels."
           : "Relevés industriels avec température, vibration, consommation et indicateur de panne.",
-      rows: "5,760 rows",
-      domain: "Engineering / IoT",
+      rows: lang === "en" ? "5,760 rows" : "5 760 lignes",
+      domain: lang === "en" ? "Engineering / IoT" : "Ingénierie / IoT",
       icon: Cpu,
       color: "text-cyan-500",
       bg: "bg-cyan-500/10",
@@ -118,8 +118,8 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
         lang === "en"
           ? "Academic records covering study hours, attendance, midterm scores, and pass outcomes."
           : "Données scolaires avec heures d'étude, présence, notes et réussite finale.",
-      rows: "1,000 rows",
-      domain: "Education / ML",
+      rows: lang === "en" ? "1,000 rows" : "1 000 lignes",
+      domain: lang === "en" ? "Education / ML" : "Éducation / ML",
       icon: GraduationCap,
       color: "text-emerald-500",
       bg: "bg-emerald-500/10",
@@ -171,7 +171,9 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
                 PyBI Studio v3.0
               </Badge>
               <Badge variant="secondary" className="text-[11px]">
-                34 Charts · 13 Transforms · 12 ML Models · SQLite
+                {lang === "en"
+                  ? "34 Charts · 13 Transforms · 12 ML Models · SQLite"
+                  : "34 graphiques · 13 transformations · 12 modèles ML · SQLite"}
               </Badge>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: "var(--text-main)" }}>
@@ -234,7 +236,7 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
                 {lang === "en" ? "Missing / Dupes" : "Manquants / Doublons"}
               </div>
               <div className="mt-1 font-mono text-sm font-semibold">
-                {quality ? `${quality.total_missing} NA · ${quality.duplicate_rows} dup` : "—"}
+                {quality ? `${quality.total_missing} NA · ${quality.duplicate_rows} ${lang === "en" ? "dup" : "doublons"}` : "—"}
               </div>
             </div>
           </div>

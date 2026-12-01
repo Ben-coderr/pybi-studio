@@ -27,7 +27,7 @@ import type {
   SystemStatus,
 } from "@/types/api";
 import { api } from "@/lib/api";
-import { translations, type Language } from "@/lib/i18n";
+import { translations, type Language, semTypeLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { PlotlyChart } from "@/components/charts/PlotlyChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -98,7 +98,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
         setInspectedCol(sch[0].name);
       }
     } catch (e: any) {
-      notify(e.message || "Failed to load metadata", "error");
+      notify(e.message || (lang === "en" ? "Failed to load metadata" : "Impossible de charger les métadonnées"), "error");
     }
   }, [status?.has_data, status?.dataset_name, status?.use_cleaned, status?.recipe_steps, inspectedCol, sqlQuery, notify]);
 
@@ -114,7 +114,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
       });
       setPreview(prev);
     } catch (e: any) {
-      notify(e.message || "Preview failed", "error");
+      notify(e.message || (lang === "en" ? "Preview failed" : "Échec de l'aperçu"), "error");
     }
   }, [status?.has_data, status?.dataset_name, status?.use_cleaned, status?.recipe_steps, page, pageSize, search, sortBy, sortAsc, notify]);
 
@@ -136,7 +136,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
       api
         .getProfiles()
         .then(setProfilesData)
-        .catch((e) => notify(e.message || "Failed to compute profiles", "error"))
+        .catch((e) => notify(e.message || (lang === "en" ? "Failed to compute profiles" : "Impossible de calculer les profils"), "error"))
         .finally(() => setLoadingProfiles(false));
     }
   }, [activeTab, status?.has_data, status?.dataset_name, status?.use_cleaned, status?.recipe_steps, notify]);
@@ -147,7 +147,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
     api
       .inspectColumn(inspectedCol)
       .then(setInspection)
-      .catch((e) => notify(e.message || "Failed to inspect column", "error"))
+      .catch((e) => notify(e.message || (lang === "en" ? "Failed to inspect column" : "Impossible d'inspecter la colonne"), "error"))
       .finally(() => setLoadingInspect(false));
   }, [activeTab, inspectedCol, status?.has_data, status?.dataset_name, status?.use_cleaned, status?.recipe_steps, notify]);
 
@@ -162,7 +162,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
       await onRefreshStatus();
       notify(lang === "en" ? `Loaded ${file.name}` : `${file.name} chargé`, "success");
     } catch (e: any) {
-      notify(e.message || "Upload failed", "error");
+      notify(e.message || t.shared.errors.uploadFailed, "error");
     } finally {
       setUploading(false);
     }
@@ -179,7 +179,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
       await onRefreshStatus();
       notify(lang === "en" ? "Data source switched." : "Source mise à jour.", "success");
     } catch (e: any) {
-      notify(e.message || "Failed to switch source", "error");
+      notify(e.message || (lang === "en" ? "Failed to switch source" : "Impossible de changer de source"), "error");
     }
   };
 
@@ -195,7 +195,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
         notify(lang === "en" ? "SQL result set as active dataset." : "Résultat SQL appliqué comme jeu actif.", "success");
       }
     } catch (e: any) {
-      notify(e.message || "SQL query failed", "error");
+      notify(e.message || (lang === "en" ? "SQL query failed" : "Échec de la requête SQL"), "error");
     } finally {
       setRunningSql(false);
     }
@@ -206,9 +206,9 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
       await api.overrideType(column, targetType);
       await onRefreshStatus();
       await fetchCore();
-      notify(`${column} → ${targetType}`, "success");
+      notify(`${column} → ${semTypeLabel(t, targetType)}`, "success");
     } catch (e: any) {
-      notify(e.message || "Type override failed", "error");
+      notify(e.message || (lang === "en" ? "Type override failed" : "Échec du changement de type"), "error");
     }
   };
 
@@ -219,7 +219,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
       await fetchCore();
       notify(lang === "en" ? "Types reset to auto-detected." : "Types réinitialisés.", "info");
     } catch (e: any) {
-      notify(e.message || "Reset failed", "error");
+      notify(e.message || t.shared.errors.resetFailed, "error");
     }
   };
 
@@ -239,7 +239,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
       setPage(1);
       await onRefreshStatus();
     } catch (e: any) {
-      notify(e.message || "Failed to toggle dataset view", "error");
+      notify(e.message || t.shared.errors.toggleFailed, "error");
     }
   };
 
@@ -315,18 +315,18 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                 </Badge>
                 {metadata?.encoding && (
                   <span style={{ color: "var(--text-muted)" }}>
-                    Encoding: <strong className="text-[var(--text-main)]">{metadata.encoding}</strong>
+                    {lang === "en" ? "Encoding:" : "Encodage :"} <strong className="text-[var(--text-main)]">{metadata.encoding}</strong>
                   </span>
                 )}
                 {metadata?.separator && (
                   <span style={{ color: "var(--text-muted)" }}>
-                    Sep: <strong className="font-mono text-[var(--text-main)]">{metadata.separator === "\t" ? "\\t" : metadata.separator}</strong>
+                    {lang === "en" ? "Sep:" : "Sép. :"} <strong className="font-mono text-[var(--text-main)]">{metadata.separator === "\t" ? "\\t" : metadata.separator}</strong>
                   </span>
                 )}
                 {metadata?.sheets && metadata.sheets.length > 1 && (
                   <div className="flex items-center gap-1.5 ml-2">
                     <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                      Sheet:
+                      {lang === "en" ? "Sheet:" : "Feuille :"}
                     </span>
                     <Select
                       value={metadata.sheet || metadata.sheets[0]}
@@ -344,7 +344,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                 {metadata?.tables && metadata.tables.length > 0 && (
                   <div className="flex items-center gap-1.5 ml-2">
                     <span className="text-[11px] font-medium" style={{ color: "var(--text-muted)" }}>
-                      SQLite Table:
+                      {lang === "en" ? "SQLite Table:" : "Table SQLite :"}
                     </span>
                     <Select
                       value={metadata.sqlite_table || metadata.tables[0]}
@@ -406,7 +406,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                   <Input
                     value={sqlQuery}
                     onChange={(e) => setSqlQuery(e.target.value)}
-                    placeholder="SELECT * FROM table LIMIT 100"
+                    placeholder={lang === "en" ? "SELECT * FROM table LIMIT 100" : "SELECT * FROM ma_table LIMIT 100"}
                     className="font-mono text-xs"
                   />
                   <div className="flex gap-2">
@@ -429,7 +429,9 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                 {sqlResult && (
                   <div className="space-y-1.5">
                     <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                      Query returned {sqlResult.total_rows} rows (showing top {sqlResult.rows.length}).
+                      {lang === "en"
+                        ? `Query returned ${sqlResult.total_rows} rows (showing top ${sqlResult.rows.length}).`
+                        : `La requête a renvoyé ${sqlResult.total_rows} lignes (${sqlResult.rows.length} premières affichées).`}
                     </div>
                     <Table>
                       <TableHeader>
@@ -518,7 +520,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                       >
                         {[10, 25, 50, 100].map((n) => (
                           <option key={n} value={n}>
-                            {n} rows
+                            {n} {t.common.rows}
                           </option>
                         ))}
                       </Select>
@@ -618,11 +620,12 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                         <div className="flex items-center justify-between gap-2">
                           <CardTitle className="truncate text-sm font-semibold">{prof.name}</CardTitle>
                           <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${SEM_TYPE_BADGE[prof.sem_type] || ""}`}>
-                            {prof.sem_type}
+                            {semTypeLabel(t, prof.sem_type)}
                           </span>
                         </div>
                         <CardDescription>
-                          {prof.unique.toLocaleString()} unique · {prof.missing.toLocaleString()} missing ({prof.pct_missing.toFixed(1)}%)
+                          {prof.unique.toLocaleString()} {lang === "en" ? "unique" : "uniques"} · {prof.missing.toLocaleString()}{" "}
+                          {lang === "en" ? "missing" : "manquantes"} ({prof.pct_missing.toFixed(1)}%)
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-3">
@@ -685,7 +688,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                     <Select value={inspectedCol} onChange={(e) => setInspectedCol(e.target.value)}>
                       {schema.map((col) => (
                         <option key={col.name} value={col.name}>
-                          {col.name} ({col.sem_type})
+                          {col.name} ({semTypeLabel(t, col.sem_type)})
                         </option>
                       ))}
                     </Select>
@@ -694,21 +697,21 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                       <div className="space-y-2 pt-2 text-xs">
                         <div className="grid grid-cols-2 gap-2">
                           <div className="rounded-lg p-2.5" style={{ backgroundColor: "var(--surface-card-2)" }}>
-                            <div style={{ color: "var(--text-muted)" }}>Valid Rows</div>
+                            <div style={{ color: "var(--text-muted)" }}>{lang === "en" ? "Valid Rows" : "Lignes valides"}</div>
                             <div className="font-mono text-sm font-bold">{inspection.count.toLocaleString()}</div>
                           </div>
                           <div className="rounded-lg p-2.5" style={{ backgroundColor: "var(--surface-card-2)" }}>
-                            <div style={{ color: "var(--text-muted)" }}>Missing</div>
+                            <div style={{ color: "var(--text-muted)" }}>{t.data.missingValues}</div>
                             <div className="font-mono text-sm font-bold">
                               {inspection.missing} ({inspection.pct_missing.toFixed(1)}%)
                             </div>
                           </div>
                           <div className="rounded-lg p-2.5" style={{ backgroundColor: "var(--surface-card-2)" }}>
-                            <div style={{ color: "var(--text-muted)" }}>Unique</div>
+                            <div style={{ color: "var(--text-muted)" }}>{t.data.uniqueValues}</div>
                             <div className="font-mono text-sm font-bold">{inspection.unique.toLocaleString()}</div>
                           </div>
                           <div className="rounded-lg p-2.5" style={{ backgroundColor: "var(--surface-card-2)" }}>
-                            <div style={{ color: "var(--text-muted)" }}>Dtype</div>
+                            <div style={{ color: "var(--text-muted)" }}>{lang === "en" ? "Dtype" : "Type pandas"}</div>
                             <div className="font-mono text-xs font-bold truncate">{inspection.dtype}</div>
                           </div>
                         </div>
@@ -716,7 +719,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                         {Object.keys(inspection.stats || {}).length > 0 && (
                           <div className="rounded-lg border p-3 space-y-1.5" style={{ borderColor: "var(--surface-line)" }}>
                             <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
-                              Summary Statistics
+                              {lang === "en" ? "Summary Statistics" : "Statistiques descriptives"}
                             </div>
                             {Object.entries(inspection.stats).map(([k, v]) => (
                               <div key={k} className="flex justify-between">
@@ -734,7 +737,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                 <Card className="lg:col-span-8">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm">
-                      {inspectedCol} — Distribution ({inspection?.distribution?.kind || "chart"})
+                      {inspectedCol} — Distribution ({inspection?.distribution?.kind || (lang === "en" ? "chart" : "graphique")})
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -755,12 +758,14 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                         ]}
                         layout={{
                           xaxis: { title: inspectedCol },
-                          yaxis: { title: "Frequency" },
+                          yaxis: { title: lang === "en" ? "Frequency" : "Fréquence" },
                         }}
                       />
                     ) : (
                       <div className="py-12 text-center text-xs" style={{ color: "var(--text-muted)" }}>
-                        No distribution data available for this column.
+                        {lang === "en"
+                          ? "No distribution data available for this column."
+                          : "Aucune donnée de distribution pour cette colonne."}
                       </div>
                     )}
                   </CardContent>
@@ -882,7 +887,7 @@ export function DataPage({ status, lang, onRefreshStatus, onNavigate }: DataPage
                             >
                               {["numeric", "categorical", "datetime", "boolean", "id", "text"].map((st) => (
                                 <option key={st} value={st}>
-                                  {st}
+                                  {semTypeLabel(t, st)}
                                 </option>
                               ))}
                             </Select>

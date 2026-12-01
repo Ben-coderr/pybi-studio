@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { PageId, QualityReport, QualitySuggestion, SystemStatus } from "@/types/api";
 import { api } from "@/lib/api";
-import { translations, type Language } from "@/lib/i18n";
+import { translations, type Language, semTypeLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { PlotlyChart } from "@/components/charts/PlotlyChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -25,6 +25,58 @@ interface QualityPageProps {
   lang: Language;
   onRefreshStatus: () => Promise<void>;
   onNavigate: (page: PageId) => void;
+}
+
+const fmt = (v: unknown) =>
+  typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : String(v ?? "");
+const SEVERITY_FR: Record<string, string> = { high: "élevée", medium: "moyenne", low: "faible" };
+
+/** French wording for a quality suggestion; the backend only sends English text. */
+function suggestionText(s: QualitySuggestion, lang: Language): { title: string; message: string; severity: string } {
+  if (lang === "en") return { title: s.title || s.issue_type, message: s.message, severity: s.severity };
+  const k = s.kwargs || {};
+  const p = (s.action_params || {}) as Record<string, any>;
+  const col = `'${k.column ?? s.column ?? ""}'`;
+  const n = Number(k.count ?? 0);
+  const pl = n > 1 ? "s" : "";
+  let title = s.title;
+  let message = s.message;
+  switch (s.issue_type) {
+    case "duplicates":
+      title = `Supprimer ${fmt(n)} ligne${pl} en double`;
+      message = `${fmt(n)} enregistrement${pl} identique${pl} trouvé${pl} (${fmt(k.pct)} % du jeu de données).`;
+      break;
+    case "casing":
+      title = `Uniformiser la casse dans ${col}`;
+      message = `${fmt(k.extra)} variante${Number(k.extra) > 1 ? "s" : ""} ne diffèrent que par la casse ou les espaces.`;
+      break;
+    case "constant":
+      title = `Supprimer la colonne constante ${col}`;
+      message = `La colonne ${col} ne contient qu'une seule valeur.`;
+      break;
+    case "missing":
+      if (s.action_type === "drop_columns" || p.op === "drop_columns") {
+        title = `Supprimer la colonne peu remplie ${col}`;
+        message = `${fmt(k.pct)} % des valeurs de ${col} sont manquantes.`;
+      } else if (p.strategy === "median") {
+        title = `Remplacer les valeurs manquantes de ${col} par la médiane (${fmt(k.val)})`;
+        message = `${fmt(n)} valeur${pl} numérique${pl} manquante${pl} dans ${col}.`;
+      } else if (p.strategy === "mode") {
+        title = `Remplacer les valeurs manquantes de ${col} par la valeur la plus fréquente ('${k.val}')`;
+        message = `${fmt(n)} valeur${pl} manquante${pl} dans ${col}.`;
+      } else {
+        title = `Supprimer les lignes sans ${col}`;
+        message = `${fmt(n)} ligne${pl} sans valeur dans ${col}.`;
+      }
+      break;
+    case "outliers":
+      title = `Écrêter ${fmt(n)} valeur${pl} extrême${pl} dans ${col}`;
+      message =
+        `${fmt(n)} valeur${pl} hors de la plage attendue [${fmt(k.lower)} ; ${fmt(k.upper)}]. ` +
+        "Vérifiez qu'il s'agit d'erreurs avant d'écrêter : de vraies valeurs extrêmes (grosses commandes, produits haut de gamme) sont informatives.";
+      break;
+  }
+  return { title, message, severity: SEVERITY_FR[s.severity] ?? s.severity };
 }
 
 export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: QualityPageProps) {
@@ -42,7 +94,7 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
       const q = await api.getQuality();
       setReport(q);
     } catch (e: any) {
-      notify(e.message || "Failed to evaluate data quality", "error");
+      notify(e.message || (lang === "en" ? "Failed to evaluate data quality" : "Impossible d'évaluer la qualité des données"), "error");
     } finally {
       setLoading(false);
     }
@@ -60,9 +112,9 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
       await api.addStep(op, params, suggestion.title || suggestion.issue_type);
       await onRefreshStatus();
       await fetchQuality();
-      notify(lang === "en" ? `Fix applied: ${suggestion.title}` : `Correctif appliqué : ${suggestion.title}`, "success");
+      notify(lang === "en" ? `Fix applied: ${suggestion.title}` : `Correctif appliqué : ${suggestionText(suggestion, lang).title}`, "success");
     } catch (e: any) {
-      notify(e.message || "Failed to apply fix", "error");
+      notify(e.message || (lang === "en" ? "Failed to apply fix" : "Impossible d'appliquer le correctif"), "error");
     } finally {
       setApplyingId(null);
     }
@@ -84,7 +136,7 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
           <ShieldCheck className="h-10 w-10 mb-3" style={{ color: "var(--brand-accent)" }} />
           <h2 className="text-base font-semibold">{t.common.noData}</h2>
           <Button className="mt-4" variant="outline" onClick={() => onNavigate("home")}>
-            {lang === "en" ? "Load a Dataset" : "Charger un Jeu"}
+            {t.shared.loadDataset}
           </Button>
         </CardContent>
       </Card>
@@ -162,12 +214,12 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
 
               <div className="lg:col-span-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {[
-                  { label: t.quality.completeness, val: `${Math.round(report.completeness_score)}%`, sub: `${report.total_missing} missing cells (${report.pct_missing.toFixed(1)}%)` },
+                  { label: t.quality.completeness, val: `${Math.round(report.completeness_score)}%`, sub: lang === "en" ? `${report.total_missing} missing cells (${report.pct_missing.toFixed(1)}%)` : `${report.total_missing} cellules manquantes (${report.pct_missing.toFixed(1)} %)` },
                   { label: t.quality.uniqueness, val: `${Math.round(report.uniqueness_score)}%`, sub: `${report.duplicate_rows} ${t.quality.duplicateRows.toLowerCase()}` },
-                  { label: t.quality.validity, val: `${Math.round(report.validity_score)}%`, sub: "Schema & numeric bounds" },
-                  { label: t.quality.consistency, val: `${Math.round(report.consistency_score)}%`, sub: "Casing, whitespace & spread" },
-                  { label: t.quality.duplicateRows, val: report.duplicate_rows.toLocaleString(), sub: `${report.pct_duplicates.toFixed(1)}% of rows` },
-                  { label: "Total Cells", val: report.total_cells.toLocaleString(), sub: `${report.suggestions.length} suggestions` },
+                  { label: t.quality.validity, val: `${Math.round(report.validity_score)}%`, sub: (lang === "en" ? "Schema & numeric bounds" : "Schéma & bornes numériques") },
+                  { label: t.quality.consistency, val: `${Math.round(report.consistency_score)}%`, sub: (lang === "en" ? "Casing, whitespace & spread" : "Casse, espaces & dispersion") },
+                  { label: t.quality.duplicateRows, val: report.duplicate_rows.toLocaleString(), sub: lang === "en" ? `${report.pct_duplicates.toFixed(1)}% of rows` : `${report.pct_duplicates.toFixed(1)} % des lignes` },
+                  { label: lang === "en" ? "Total Cells" : "Cellules totales", val: report.total_cells.toLocaleString(), sub: `${report.suggestions.length} suggestions` },
                 ].map((m) => (
                   <Card key={m.label}>
                     <CardContent className="p-4">
@@ -217,18 +269,18 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
                                 s.severity === "high" ? "text-rose-500" : s.severity === "medium" ? "text-amber-500" : "text-sky-500"
                               }`}
                             />
-                            <span className="text-xs font-semibold">{s.title || s.issue_type}</span>
+                            <span className="text-xs font-semibold">{suggestionText(s, lang).title}</span>
                             {s.column && (
                               <Badge variant="outline" className="font-mono text-[10px]">
                                 {s.column}
                               </Badge>
                             )}
                             <Badge variant={s.severity === "high" ? "destructive" : s.severity === "medium" ? "warning" : "secondary"} className="text-[10px] uppercase">
-                              {s.severity}
+                              {suggestionText(s, lang).severity}
                             </Badge>
                           </div>
                           <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                            {s.message}
+                            {suggestionText(s, lang).message}
                           </p>
                         </div>
 
@@ -273,7 +325,7 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
                         },
                       ]}
                       layout={{
-                        xaxis: { title: "% Missing" },
+                        xaxis: { title: (lang === "en" ? "% Missing" : "% manquant") },
                         yaxis: { autorange: "reversed" },
                         margin: { t: 12, r: 24, b: 40, l: 110 },
                       }}
@@ -301,12 +353,12 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Column</TableHead>
-                      <TableHead>Semantic Type</TableHead>
-                      <TableHead>Missing</TableHead>
-                      <TableHead>Outliers (IQR)</TableHead>
-                      <TableHead>Unique</TableHead>
-                      <TableHead>Stats Summary</TableHead>
+                      <TableHead>{t.data.colName}</TableHead>
+                      <TableHead>{t.data.semType}</TableHead>
+                      <TableHead>{t.data.missingValues}</TableHead>
+                      <TableHead>{lang === "en" ? "Outliers (IQR)" : "Valeurs extrêmes (IQR)"}</TableHead>
+                      <TableHead>{t.data.uniqueValues}</TableHead>
+                      <TableHead>{lang === "en" ? "Stats Summary" : "Résumé statistique"}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -315,7 +367,7 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
                         <TableCell className="font-semibold">{col.name}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className="text-[10px] uppercase">
-                            {col.sem_type}
+                            {semTypeLabel(t, col.sem_type)}
                           </Badge>
                         </TableCell>
                         <TableCell className="font-mono">
@@ -327,7 +379,7 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
                         <TableCell className="font-mono">{col.unique.toLocaleString()}</TableCell>
                         <TableCell className="max-w-[260px] truncate font-mono text-[11px]" style={{ color: "var(--text-muted)" }}>
                           {col.is_constant
-                            ? "Constant value"
+                            ? (lang === "en" ? "Constant value" : "Valeur constante")
                             : Object.entries(col.stats || {})
                                 .map(([k, v]) => `${k}: ${v}`)
                                 .join(" · ") || "—"}

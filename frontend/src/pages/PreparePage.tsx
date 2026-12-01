@@ -106,7 +106,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
         setDateCol((v) => (v && sch.some((c) => c.name === v) ? v : dtFirst));
       }
     } catch (e: any) {
-      notify(e.message || "Failed to load recipe state", "error");
+      notify(e.message || (lang === "en" ? "Failed to load recipe state" : "Impossible de charger la recette"), "error");
     }
   }, [status?.has_data, status?.dataset_name, status?.recipe_steps, status?.use_cleaned, settings.previewRows, notify]);
 
@@ -122,7 +122,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
       await loadAll();
       notify(lang === "en" ? `Applied: ${op}` : `Opération ajoutée : ${op}`, "success");
     } catch (e: any) {
-      notify(e.message || "Transform failed", "error");
+      notify(e.message || (lang === "en" ? "Transform failed" : "Échec de la transformation"), "error");
     } finally {
       setBusy(false);
     }
@@ -134,7 +134,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
       await onRefreshStatus();
       await loadAll();
     } catch (e: any) {
-      notify(e.message || "Toggle failed", "error");
+      notify(e.message || t.shared.errors.toggleFailed, "error");
     }
   };
 
@@ -149,7 +149,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
       a.click();
       URL.revokeObjectURL(url);
     } catch (e: any) {
-      notify(e.message || "Export failed", "error");
+      notify(e.message || (lang === "en" ? "Export failed" : "Échec de l'export"), "error");
     }
   };
 
@@ -161,7 +161,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
       await loadAll();
       notify(lang === "en" ? "Recipe imported and replayed." : "Recette importée et rejouée.", "success");
     } catch (e: any) {
-      notify(e.message || "Recipe import failed", "error");
+      notify(e.message || (lang === "en" ? "Recipe import failed" : "Échec de l'import de la recette"), "error");
     }
   };
 
@@ -172,7 +172,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
           <Wrench className="h-10 w-10 mb-3" style={{ color: "var(--brand-accent)" }} />
           <h2 className="text-base font-semibold">{t.common.noData}</h2>
           <Button className="mt-4" variant="outline" onClick={() => onNavigate("home")}>
-            {lang === "en" ? "Load a Dataset" : "Charger un Jeu"}
+            {t.shared.loadDataset}
           </Button>
         </CardContent>
       </Card>
@@ -270,7 +270,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
             <CardContent className="p-3.5">
               <div className="text-[11px]" style={{ color: "var(--text-muted)" }}>{t.prepare.rowDelta}</div>
               <div className={`font-mono text-lg font-bold ${rowDelta < 0 ? "text-amber-500" : "text-emerald-500"}`}>
-                {rowDelta > 0 ? `+${rowDelta}` : rowDelta} rows
+                {rowDelta > 0 ? `+${rowDelta}` : rowDelta} {t.common.rows}
               </div>
             </CardContent>
           </Card>
@@ -299,7 +299,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                   <div className="text-xs font-semibold">{t.prepare.ops.dropNa}</div>
                   <div className="flex gap-2">
                     <Select value={dropNaCol} onChange={(e) => setDropNaCol(e.target.value)} className="flex-1">
-                      <option value="(all)">Any column with missing values</option>
+                      <option value="(all)">{lang === "en" ? "Any column with missing values" : "Toute colonne avec valeurs manquantes"}</option>
                       {allCols.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
@@ -309,7 +309,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       disabled={busy}
                       onClick={() => runOp("drop_na", dropNaCol === "(all)" ? {} : { columns: [dropNaCol] })}
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Apply
+                      <Plus className="h-3.5 w-3.5 mr-1" /> {t.common.apply}
                     </Button>
                   </div>
                 </div>
@@ -318,29 +318,29 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                   <div className="text-xs font-semibold">{t.prepare.ops.fillNa}</div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <Select value={fillNaCol} onChange={(e) => setFillNaCol(e.target.value)}>
-                      <option value="(all)">(all missing columns)</option>
+                      <option value="(all)">{lang === "en" ? "(all missing columns)" : "(toutes les colonnes incomplètes)"}</option>
                       {allCols.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </Select>
                     <Select value={fillStrategy} onChange={(e) => setFillStrategy(e.target.value)}>
-                      <option value="median">Median (numeric)</option>
-                      <option value="mean">Mean (numeric)</option>
-                      <option value="mode">Mode (most frequent)</option>
-                      <option value="zero">Zero (0)</option>
-                      <option value="ffill">Forward Fill</option>
-                      <option value="bfill">Backward Fill</option>
-                      <option value="custom">Custom Value</option>
+                      <option value="median">{lang === "en" ? "Median (numeric)" : "Médiane (numérique)"}</option>
+                      <option value="mean">{lang === "en" ? "Mean (numeric)" : "Moyenne (numérique)"}</option>
+                      <option value="mode">{lang === "en" ? "Mode (most frequent)" : "Mode (plus fréquent)"}</option>
+                      <option value="zero">{lang === "en" ? "Zero (0)" : "Zéro (0)"}</option>
+                      <option value="ffill">{lang === "en" ? "Forward Fill" : "Report vers l'avant"}</option>
+                      <option value="bfill">{lang === "en" ? "Backward Fill" : "Report vers l'arrière"}</option>
+                      <option value="custom">{lang === "en" ? "Custom Value" : "Valeur personnalisée"}</option>
                     </Select>
                     {fillStrategy === "custom" ? (
-                      <Input value={fillCustomVal} onChange={(e) => setFillCustomVal(e.target.value)} placeholder="Replacement value" />
+                      <Input value={fillCustomVal} onChange={(e) => setFillCustomVal(e.target.value)} placeholder={lang === "en" ? "Replacement value" : "Valeur de remplacement"} />
                     ) : (
                       <Button
                         size="sm"
                         disabled={busy}
                         onClick={() => runOp("fill_na", { column: fillNaCol, strategy: fillStrategy, value: fillCustomVal })}
                       >
-                        <Plus className="h-3.5 w-3.5 mr-1" /> Apply
+                        <Plus className="h-3.5 w-3.5 mr-1" /> {t.common.apply}
                       </Button>
                     )}
                   </div>
@@ -350,7 +350,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       disabled={busy}
                       onClick={() => runOp("fill_na", { column: fillNaCol, strategy: fillStrategy, value: fillCustomVal })}
                     >
-                      Apply Custom Fill
+                      {lang === "en" ? "Apply Custom Fill" : "Appliquer la valeur"}
                     </Button>
                   )}
                 </div>
@@ -359,9 +359,11 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                   <div className="text-xs font-semibold">{t.prepare.ops.dropDuplicates}</div>
                   <div className="flex gap-2">
                     <Select value={dupSubset} onChange={(e) => setDupSubset(e.target.value)} className="flex-1">
-                      <option value="(all)">All columns exact match</option>
+                      <option value="(all)">{lang === "en" ? "All columns exact match" : "Correspondance exacte sur toutes les colonnes"}</option>
                       {allCols.map((c) => (
-                        <option key={c} value={c}>Deduplicate by {c}</option>
+                        <option key={c} value={c}>
+                          {lang === "en" ? "Deduplicate by" : "Dédoublonner par"} {c}
+                        </option>
                       ))}
                     </Select>
                     <Button
@@ -369,7 +371,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       disabled={busy}
                       onClick={() => runOp("drop_duplicates", dupSubset === "(all)" ? {} : { subset: [dupSubset] })}
                     >
-                      <Plus className="h-3.5 w-3.5 mr-1" /> Apply
+                      <Plus className="h-3.5 w-3.5 mr-1" /> {t.common.apply}
                     </Button>
                   </div>
                 </div>
@@ -386,19 +388,19 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       ))}
                     </Select>
                     <Select value={filterOp} onChange={(e) => setFilterOp(e.target.value)}>
-                      <option value="eq">Equals (=)</option>
-                      <option value="ne">Not equals (!=)</option>
-                      <option value="gt">Greater than (&gt;)</option>
-                      <option value="ge">Greater or equal (&gt;=)</option>
-                      <option value="lt">Less than (&lt;)</option>
-                      <option value="le">Less or equal (&lt;=)</option>
-                      <option value="contains">Contains text</option>
-                      <option value="not_contains">Excludes text</option>
-                      <option value="isna">Is missing</option>
-                      <option value="notna">Is present</option>
+                      <option value="eq">{lang === "en" ? "Equals (=)" : "Égal à (=)"}</option>
+                      <option value="ne">{lang === "en" ? "Not equals (!=)" : "Différent de (!=)"}</option>
+                      <option value="gt">{lang === "en" ? "Greater than (>)" : "Supérieur à (>)"}</option>
+                      <option value="ge">{lang === "en" ? "Greater or equal (>=)" : "Supérieur ou égal (>=)"}</option>
+                      <option value="lt">{lang === "en" ? "Less than (<)" : "Inférieur à (<)"}</option>
+                      <option value="le">{lang === "en" ? "Less or equal (<=)" : "Inférieur ou égal (<=)"}</option>
+                      <option value="contains">{lang === "en" ? "Contains text" : "Contient le texte"}</option>
+                      <option value="not_contains">{lang === "en" ? "Excludes text" : "Exclut le texte"}</option>
+                      <option value="isna">{lang === "en" ? "Is missing" : "Est manquant"}</option>
+                      <option value="notna">{lang === "en" ? "Is present" : "Est renseigné"}</option>
                     </Select>
                     {filterOp !== "isna" && filterOp !== "notna" && (
-                      <Input value={filterVal} onChange={(e) => setFilterVal(e.target.value)} placeholder="Value..." />
+                      <Input value={filterVal} onChange={(e) => setFilterVal(e.target.value)} placeholder={lang === "en" ? "Value..." : "Valeur..."} />
                     )}
                   </div>
                   <Button
@@ -406,7 +408,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                     disabled={busy || !filterCol}
                     onClick={() => runOp("filter_rows", { column: filterCol, operator: filterOp, value: filterVal })}
                   >
-                    <Plus className="h-3.5 w-3.5 mr-1" /> Add Row Filter
+                    <Plus className="h-3.5 w-3.5 mr-1" /> {lang === "en" ? "Add Row Filter" : "Ajouter le filtre"}
                   </Button>
                 </div>
               </TabsContent>
@@ -421,7 +423,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </Select>
-                    <Input value={renameTo} onChange={(e) => setRenameTo(e.target.value)} placeholder="New column name" />
+                    <Input value={renameTo} onChange={(e) => setRenameTo(e.target.value)} placeholder={lang === "en" ? "New column name" : "Nouveau nom de colonne"} />
                     <Button
                       size="sm"
                       className="w-full"
@@ -431,7 +433,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                         setRenameTo("");
                       }}
                     >
-                      Rename
+                      {lang === "en" ? "Rename" : "Renommer"}
                     </Button>
                   </div>
 
@@ -449,7 +451,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       disabled={busy || !dropCol}
                       onClick={() => runOp("drop_columns", { columns: [dropCol] })}
                     >
-                      Drop Selected Column
+                      {lang === "en" ? "Drop Selected Column" : "Supprimer la colonne"}
                     </Button>
                   </div>
 
@@ -461,10 +463,10 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       ))}
                     </Select>
                     <Select value={castTarget} onChange={(e) => setCastTarget(e.target.value)}>
-                      <option value="numeric">numeric</option>
-                      <option value="string">string</option>
-                      <option value="datetime">datetime</option>
-                      <option value="boolean">boolean</option>
+                      <option value="numeric">{t.shared.semTypes.numeric}</option>
+                      <option value="string">{lang === "en" ? "string" : "texte"}</option>
+                      <option value="datetime">{t.shared.semTypes.datetime}</option>
+                      <option value="boolean">{t.shared.semTypes.boolean}</option>
                     </Select>
                     <Button
                       size="sm"
@@ -472,7 +474,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       disabled={busy || !castCol}
                       onClick={() => runOp("cast_type", { column: castCol, target_type: castTarget })}
                     >
-                      Cast Column
+                      {lang === "en" ? "Cast Column" : "Convertir la colonne"}
                     </Button>
                   </div>
 
@@ -484,8 +486,8 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       ))}
                     </Select>
                     <div className="grid grid-cols-2 gap-1.5">
-                      <Input value={replaceOld} onChange={(e) => setReplaceOld(e.target.value)} placeholder="Find..." />
-                      <Input value={replaceNew} onChange={(e) => setReplaceNew(e.target.value)} placeholder="Replace with..." />
+                      <Input value={replaceOld} onChange={(e) => setReplaceOld(e.target.value)} placeholder={lang === "en" ? "Find..." : "Rechercher..."} />
+                      <Input value={replaceNew} onChange={(e) => setReplaceNew(e.target.value)} placeholder={lang === "en" ? "Replace with..." : "Remplacer par..."} />
                     </div>
                     <Button
                       size="sm"
@@ -493,7 +495,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       disabled={busy || !replaceCol || replaceOld === ""}
                       onClick={() => runOp("replace_value", { column: replaceCol, old_value: replaceOld, new_value: replaceNew })}
                     >
-                      Replace Values
+                      {lang === "en" ? "Replace Values" : "Remplacer les valeurs"}
                     </Button>
                   </div>
                 </div>
@@ -507,17 +509,17 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       ))}
                     </Select>
                     <Select value={stripCase} onChange={(e) => setStripCase(e.target.value)} className="w-40">
-                      <option value="none">Trim Spaces Only</option>
-                      <option value="lower">Trim + lowercase</option>
-                      <option value="upper">Trim + UPPERCASE</option>
-                      <option value="title">Trim + Title Case</option>
+                      <option value="none">{lang === "en" ? "Trim Spaces Only" : "Espaces uniquement"}</option>
+                      <option value="lower">{lang === "en" ? "Trim + lowercase" : "Espaces + minuscules"}</option>
+                      <option value="upper">{lang === "en" ? "Trim + UPPERCASE" : "Espaces + MAJUSCULES"}</option>
+                      <option value="title">{lang === "en" ? "Trim + Title Case" : "Espaces + Majuscule Initiale"}</option>
                     </Select>
                     <Button
                       size="sm"
                       disabled={busy || !stripCol}
                       onClick={() => runOp("strip_whitespace", { column: stripCol, case_mode: stripCase })}
                     >
-                      Normalize Text
+                      {lang === "en" ? "Normalize Text" : "Normaliser le texte"}
                     </Button>
                   </div>
                 </div>
@@ -533,13 +535,13 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </Select>
-                    <Input type="number" step="0.1" value={outlierFactor} onChange={(e) => setOutlierFactor(e.target.value)} placeholder="IQR Factor (1.5)" />
+                    <Input type="number" step="0.1" value={outlierFactor} onChange={(e) => setOutlierFactor(e.target.value)} placeholder={lang === "en" ? "IQR Factor (1.5)" : "Facteur IQR (1.5)"} />
                     <Button
                       size="sm"
                       disabled={busy || !outlierCol}
                       onClick={() => runOp("cap_outliers", { column: outlierCol, method: "iqr", factor: Number(outlierFactor) || 1.5 })}
                     >
-                      Cap Outliers
+                      {lang === "en" ? "Cap Outliers" : "Écrêter les extrêmes"}
                     </Button>
                   </div>
                 </div>
@@ -552,8 +554,8 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </Select>
-                    <Input type="number" min="2" max="20" value={binCount} onChange={(e) => setBinCount(e.target.value)} placeholder="Bins (5)" />
-                    <Input value={binNewCol} onChange={(e) => setBinNewCol(e.target.value)} placeholder="New column (optional)" />
+                    <Input type="number" min="2" max="20" value={binCount} onChange={(e) => setBinCount(e.target.value)} placeholder={lang === "en" ? "Bins (5)" : "Intervalles (5)"} />
+                    <Input value={binNewCol} onChange={(e) => setBinNewCol(e.target.value)} placeholder={lang === "en" ? "New column (optional)" : "Nouvelle colonne (optionnel)"} />
                     <Button
                       size="sm"
                       disabled={busy || !binCol}
@@ -565,7 +567,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                         })
                       }
                     >
-                      Create Bins
+                      {lang === "en" ? "Create Bins" : "Créer les intervalles"}
                     </Button>
                   </div>
                 </div>
@@ -582,25 +584,25 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       ))}
                     </Select>
                     <Select value={mathOp} onChange={(e) => setMathOp(e.target.value)}>
-                      <option value="add">+ Add</option>
-                      <option value="sub">- Subtract</option>
-                      <option value="mul">× Multiply</option>
-                      <option value="div">÷ Divide</option>
+                      <option value="add">{lang === "en" ? "+ Add" : "+ Ajouter"}</option>
+                      <option value="sub">{lang === "en" ? "- Subtract" : "- Soustraire"}</option>
+                      <option value="mul">{lang === "en" ? "× Multiply" : "× Multiplier"}</option>
+                      <option value="div">{lang === "en" ? "÷ Divide" : "÷ Diviser"}</option>
                     </Select>
                     <Select value={mathColB} onChange={(e) => setMathColB(e.target.value)}>
-                      <option value="__const__">(Constant)</option>
+                      <option value="__const__">{lang === "en" ? "(Constant)" : "(Constante)"}</option>
                       {(numCols.length ? numCols : allCols).map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </Select>
                     {mathColB === "__const__" ? (
-                      <Input type="number" value={mathConstB} onChange={(e) => setMathConstB(e.target.value)} placeholder="Constant" />
+                      <Input type="number" value={mathConstB} onChange={(e) => setMathConstB(e.target.value)} placeholder={lang === "en" ? "Constant" : "Constante"} />
                     ) : (
-                      <Input value={mathNewCol} onChange={(e) => setMathNewCol(e.target.value)} placeholder="New col name" />
+                      <Input value={mathNewCol} onChange={(e) => setMathNewCol(e.target.value)} placeholder={lang === "en" ? "New col name" : "Nom de la colonne"} />
                     )}
                   </div>
                   {mathColB === "__const__" && (
-                    <Input value={mathNewCol} onChange={(e) => setMathNewCol(e.target.value)} placeholder="New column name" />
+                    <Input value={mathNewCol} onChange={(e) => setMathNewCol(e.target.value)} placeholder={lang === "en" ? "New column name" : "Nouveau nom de colonne"} />
                   )}
                   <Button
                     size="sm"
@@ -615,7 +617,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       })
                     }
                   >
-                    Create Formula Column
+                    {lang === "en" ? "Create Formula Column" : "Créer la colonne calculée"}
                   </Button>
                 </div>
 
@@ -628,14 +630,14 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       ))}
                     </Select>
                     <Select value={datePart} onChange={(e) => setDatePart(e.target.value)}>
-                      <option value="year">Year</option>
-                      <option value="month">Month</option>
-                      <option value="day">Day of Month</option>
-                      <option value="weekday">Day of Week</option>
-                      <option value="quarter">Quarter</option>
-                      <option value="year_month">Year-Month (YYYY-MM)</option>
+                      <option value="year">{lang === "en" ? "Year" : "Année"}</option>
+                      <option value="month">{lang === "en" ? "Month" : "Mois"}</option>
+                      <option value="day">{lang === "en" ? "Day of Month" : "Jour du mois"}</option>
+                      <option value="weekday">{lang === "en" ? "Day of Week" : "Jour de la semaine"}</option>
+                      <option value="quarter">{lang === "en" ? "Quarter" : "Trimestre"}</option>
+                      <option value="year_month">{lang === "en" ? "Year-Month (YYYY-MM)" : "Année-Mois (AAAA-MM)"}</option>
                     </Select>
-                    <Input value={dateNewCol} onChange={(e) => setDateNewCol(e.target.value)} placeholder="New column (optional)" />
+                    <Input value={dateNewCol} onChange={(e) => setDateNewCol(e.target.value)} placeholder={lang === "en" ? "New column (optional)" : "Nouvelle colonne (optionnel)"} />
                   </div>
                   <Button
                     size="sm"
@@ -647,7 +649,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       })
                     }
                   >
-                    Extract Part
+                    {lang === "en" ? "Extract Part" : "Extraire"}
                   </Button>
                 </div>
               </TabsContent>
@@ -660,7 +662,9 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <div>
               <CardTitle className="text-base">{t.prepare.pipeline}</CardTitle>
-              <CardDescription>{timeline?.steps?.length || 0} steps</CardDescription>
+              <CardDescription>
+                {timeline?.steps?.length || 0} {lang === "en" ? "steps" : "étapes"}
+              </CardDescription>
             </div>
             <div className="flex gap-1.5">
               <Button
@@ -728,7 +732,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       }}
                       disabled={idx === 0}
                       className="rounded p-1 hover:bg-zinc-500/10 disabled:opacity-30"
-                      title="Move up"
+                      title={lang === "en" ? "Move up" : "Monter"}
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
@@ -741,7 +745,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                       }}
                       disabled={idx === timeline.steps.length - 1}
                       className="rounded p-1 hover:bg-zinc-500/10 disabled:opacity-30"
-                      title="Move down"
+                      title={lang === "en" ? "Move down" : "Descendre"}
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
@@ -753,7 +757,11 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                         await loadAll();
                       }}
                       className="rounded p-1 hover:bg-zinc-500/10"
-                      title={step.enabled ? "Disable step" : "Enable step"}
+                      title={
+                        step.enabled
+                          ? lang === "en" ? "Disable step" : "Désactiver l'étape"
+                          : lang === "en" ? "Enable step" : "Activer l'étape"
+                      }
                     >
                       <Power className={`h-3.5 w-3.5 ${step.enabled ? "text-emerald-500" : "text-zinc-400"}`} />
                     </button>
@@ -765,7 +773,7 @@ export function PreparePage({ status, lang, onRefreshStatus, onNavigate }: Prepa
                         await loadAll();
                       }}
                       className="rounded p-1 text-rose-500 hover:bg-rose-500/10"
-                      title="Remove step"
+                      title={lang === "en" ? "Remove step" : "Supprimer l'étape"}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import type { DashboardData, PageId, SchemaColumn, SystemStatus } from "@/types/api";
 import { api } from "@/lib/api";
-import { translations, type Language } from "@/lib/i18n";
+import { translations, type Language, aggLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { PlotlyChart } from "@/components/charts/PlotlyChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -72,7 +72,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
         setRuleCol(sch[0].name);
       }
     } catch (e: any) {
-      notify(e.message || "Failed to load dashboard", "error");
+      notify(e.message || (lang === "en" ? "Failed to load dashboard" : "Impossible de charger le tableau de bord"), "error");
     } finally {
       setLoading(false);
     }
@@ -96,7 +96,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
       await api.updateFilters(nextFilters);
       await loadDashboard();
     } catch (e: any) {
-      notify(e.message || "Filter update failed", "error");
+      notify(e.message || (lang === "en" ? "Filter update failed" : "Échec de la mise à jour du filtre"), "error");
     }
   };
 
@@ -111,7 +111,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
       setRuleVal("");
       await loadDashboard();
     } catch (e: any) {
-      notify(e.message || "Failed to add rule filter", "error");
+      notify(e.message || (lang === "en" ? "Failed to add rule filter" : "Impossible d'ajouter la règle"), "error");
     }
   };
 
@@ -122,9 +122,14 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
       const res = await api.importDashboardJson(payload);
       await onRefreshStatus();
       await loadDashboard();
-      notify(`Loaded dashboard "${res.name}" (${res.kpis_count} KPIs, ${res.charts_count} charts)`, "success");
+      notify(
+        lang === "en"
+          ? `Loaded dashboard "${res.name}" (${res.kpis_count} KPIs, ${res.charts_count} charts)`
+          : `Tableau de bord « ${res.name} » chargé (${res.kpis_count} KPI, ${res.charts_count} graphiques)`,
+        "success"
+      );
     } catch (e: any) {
-      notify(e.message || "Invalid .pybi.json file", "error");
+      notify(e.message || (lang === "en" ? "Invalid .pybi.json file" : "Fichier .pybi.json invalide"), "error");
     }
   };
 
@@ -135,7 +140,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
           <Layers className="h-10 w-10 mb-3" style={{ color: "var(--brand-accent)" }} />
           <h2 className="text-base font-semibold">{t.common.noData}</h2>
           <Button className="mt-4" variant="outline" onClick={() => onNavigate("home")}>
-            {lang === "en" ? "Load a Dataset" : "Charger un Jeu"}
+            {t.shared.loadDataset}
           </Button>
         </CardContent>
       </Card>
@@ -182,7 +187,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
             style={{ borderColor: "var(--surface-line)", backgroundColor: "var(--surface-card)" }}
           >
             <Download className="h-3.5 w-3.5" />
-            Save .pybi.json
+            {lang === "en" ? "Save .pybi.json" : "Enregistrer .pybi.json"}
           </a>
 
           <label className="cursor-pointer">
@@ -199,7 +204,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
               style={{ borderColor: "var(--surface-line)", backgroundColor: "var(--surface-card)" }}
             >
               <Upload className="h-3.5 w-3.5" />
-              Load .pybi.json
+              {lang === "en" ? "Load .pybi.json" : "Charger .pybi.json"}
             </span>
           </label>
 
@@ -224,7 +229,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
 
           {confirmClear ? (
             <div className="flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-xs">
-              <span className="text-rose-500">Clear?</span>
+              <span className="text-rose-500">{lang === "en" ? "Clear?" : "Vider ?"}</span>
               <button
                 type="button"
                 onClick={async () => {
@@ -264,11 +269,11 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
             <Input
               value={kpiTitle}
               onChange={(e) => setKpiTitle(e.target.value)}
-              placeholder="KPI Title"
+              placeholder={lang === "en" ? "KPI Title" : "Titre du KPI"}
               className="sm:col-span-2"
             />
             <Select value={kpiCol} onChange={(e) => setKpiCol(e.target.value)}>
-              <option value="(rows)">(rows) Record Count</option>
+              <option value="(rows)">{lang === "en" ? "(rows) Record Count" : "(lignes) Nombre d'enregistrements"}</option>
               {schema.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
@@ -277,17 +282,17 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
             </Select>
             <Select value={kpiAgg} onChange={(e) => setKpiAgg(e.target.value)}>
               {["count", "sum", "mean", "median", "std", "min", "max", "distinct"].map((a) => (
-                <option key={a} value={a}>{a}</option>
+                <option key={a} value={a}>{aggLabel(t, a)}</option>
               ))}
             </Select>
             <Select value={kpiFormat} onChange={(e) => setKpiFormat(e.target.value)}>
               {["number", "integer", "currency", "percent"].map((f) => (
-                <option key={f} value={f}>{f}</option>
+                <option key={f} value={f}>{t.dashboard.formats[f] ?? f}</option>
               ))}
             </Select>
             <div className="flex gap-1.5">
-              <Input value={kpiPrefix} onChange={(e) => setKpiPrefix(e.target.value)} placeholder="Prefix" className="w-16" />
-              <Input value={kpiSuffix} onChange={(e) => setKpiSuffix(e.target.value)} placeholder="Suffix" className="w-16" />
+              <Input value={kpiPrefix} onChange={(e) => setKpiPrefix(e.target.value)} placeholder={lang === "en" ? "Prefix" : "Préfixe"} className="w-16" />
+              <Input value={kpiSuffix} onChange={(e) => setKpiSuffix(e.target.value)} placeholder={lang === "en" ? "Suffix" : "Suffixe"} className="w-16" />
               <Button
                 size="sm"
                 onClick={async () => {
@@ -305,7 +310,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                   await loadDashboard();
                 }}
               >
-                Add
+                {lang === "en" ? "Add" : "Ajouter"}
               </Button>
             </div>
           </CardContent>
@@ -333,7 +338,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                 }}
                 className="h-7 text-xs text-rose-500"
               >
-                Clear All Filters ({dash.filters.length})
+                {lang === "en" ? "Clear All Filters" : "Effacer tous les filtres"} ({dash.filters.length})
               </Button>
             )}
           </CardHeader>
@@ -385,20 +390,20 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                 ))}
               </Select>
               <Select value={ruleOp} onChange={(e) => setRuleOp(e.target.value)} className="h-8 w-36 text-xs">
-                <option value="equals">equals</option>
-                <option value="not_equals">not equals</option>
-                <option value="contains">contains</option>
-                <option value="greater_than">greater than</option>
-                <option value="less_than">less than</option>
+                {Object.entries(t.dashboard.ruleOps).map(([op, label]) => (
+                  <option key={op} value={op}>
+                    {label}
+                  </option>
+                ))}
               </Select>
               <Input
                 value={ruleVal}
                 onChange={(e) => setRuleVal(e.target.value)}
-                placeholder="Value..."
+                placeholder={lang === "en" ? "Value..." : "Valeur..."}
                 className="h-8 w-40 text-xs"
               />
               <Button size="sm" variant="outline" onClick={handleAddRuleFilter} disabled={!ruleVal.trim()} className="h-8">
-                <Plus className="h-3.5 w-3.5 mr-1" /> Add Rule
+                <Plus className="h-3.5 w-3.5 mr-1" /> {lang === "en" ? "Add Rule" : "Ajouter la règle"}
               </Button>
 
               {dash.filters
@@ -406,7 +411,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                 .map((f, idx) => (
                   <Badge key={`${f.column}-${idx}`} variant="outline" className="gap-1.5 text-[11px]">
                     <span>
-                      {f.column} {f.filter_type} {String(f.value)}
+                      {f.column} {t.dashboard.ruleOps[f.filter_type] ?? f.filter_type} {String(f.value)}
                     </span>
                     <button
                       type="button"
@@ -466,7 +471,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                           {kpi.formatted}
                         </div>
                         <div className="mt-1 text-[10px] font-mono uppercase" style={{ color: "var(--text-muted)" }}>
-                          {kpi.agg} ({kpi.spec.column})
+                          {aggLabel(t, kpi.agg)} ({kpi.spec.column})
                         </div>
                       </CardContent>
                     </Card>
@@ -493,10 +498,10 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                           await loadDashboard();
                         }}
                       >
-                        <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Generate Starter
+                        <Sparkles className="h-3.5 w-3.5 mr-1.5" /> {lang === "en" ? "Generate Starter" : "Générer Tableau"}
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => onNavigate("visualize")}>
-                        Open Visualizations
+                        {lang === "en" ? "Open Visualizations" : "Ouvrir les visualisations"}
                       </Button>
                     </div>
                   </CardContent>
@@ -505,7 +510,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {dash.charts.map((c, idx) => {
                     const isEditing = editingIdx === idx;
-                    const title = c.spec?.title || `${c.spec?.chart_type} Chart`;
+                    const title = c.spec?.title || (lang === "en" ? `${c.spec?.chart_type} Chart` : `Graphique ${c.spec?.chart_type}`);
                     return (
                       <Card key={c.spec?.id || idx}>
                         <CardHeader className="flex flex-row items-center justify-between gap-2 pb-1">
@@ -546,7 +551,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                                     await loadDashboard();
                                   }}
                                   className="rounded p-1.5 hover:bg-zinc-500/10 disabled:opacity-25"
-                                  title="Move left"
+                                  title={lang === "en" ? "Move left" : "Déplacer à gauche"}
                                 >
                                   <ArrowLeft className="h-3.5 w-3.5" />
                                 </button>
@@ -558,7 +563,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                                     await loadDashboard();
                                   }}
                                   className="rounded p-1.5 hover:bg-zinc-500/10 disabled:opacity-25"
-                                  title="Move right"
+                                  title={lang === "en" ? "Move right" : "Déplacer à droite"}
                                 >
                                   <ArrowRight className="h-3.5 w-3.5" />
                                 </button>
@@ -569,7 +574,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                                     setEditingTitle(title);
                                   }}
                                   className="rounded p-1.5 hover:bg-zinc-500/10"
-                                  title="Rename"
+                                  title={lang === "en" ? "Rename" : "Renommer"}
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
@@ -581,7 +586,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                                     await loadDashboard();
                                   }}
                                   className="rounded p-1.5 hover:bg-zinc-500/10"
-                                  title="Duplicate"
+                                  title={lang === "en" ? "Duplicate" : "Dupliquer"}
                                 >
                                   <Copy className="h-3.5 w-3.5" />
                                 </button>
@@ -593,7 +598,7 @@ export function DashboardPage({ status, lang, onRefreshStatus, onNavigate }: Das
                                     await loadDashboard();
                                   }}
                                   className="rounded p-1.5 text-rose-500 hover:bg-rose-500/10"
-                                  title="Unpin"
+                                  title={lang === "en" ? "Unpin" : "Désépingler"}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>

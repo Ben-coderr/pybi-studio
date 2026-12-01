@@ -136,7 +136,11 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggleCollapse}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={
+            collapsed
+              ? lang === "en" ? "Expand sidebar" : "Déplier la barre latérale"
+              : lang === "en" ? "Collapse sidebar" : "Replier la barre latérale"
+          }
           className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
           style={{ color: "var(--text-muted)" }}
         >
@@ -235,12 +239,12 @@ export function Sidebar({
                     color: status.use_cleaned ? "var(--brand-accent)" : "var(--text-muted)",
                   }}
                 >
-                  {status.use_cleaned ? "Clean" : "Raw"}
+                  {status.use_cleaned ? translations[lang].shared.clean : translations[lang].shared.raw}
                 </span>
               </div>
               <div className="mt-1 flex items-center justify-between text-[11px]" style={{ color: "var(--text-muted)" }}>
-                <span>{status.rows.toLocaleString()} rows</span>
-                <span>{status.cols} cols</span>
+                <span>{status.rows.toLocaleString()} {translations[lang].shared.rowsShort}</span>
+                <span>{status.cols} {translations[lang].shared.colsShort}</span>
               </div>
             </div>
           ) : (

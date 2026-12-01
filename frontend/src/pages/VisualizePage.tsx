@@ -20,7 +20,16 @@ import type {
   SystemStatus,
 } from "@/types/api";
 import { api } from "@/lib/api";
-import { translations, type Language } from "@/lib/i18n";
+import {
+  translations,
+  type Language,
+  aggLabel,
+  chartCategoryLabel,
+  chartName,
+  chartText,
+  dataNeededLabel,
+  semTypeLabel,
+} from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { PlotlyChart } from "@/components/charts/PlotlyChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -123,7 +132,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
         const res = await api.buildChart(spec);
         setBuilt(res);
       } catch (e: any) {
-        notify(e.message || "Chart render failed", "error");
+        notify(e.message || (lang === "en" ? "Chart render failed" : "Échec du rendu du graphique"), "error");
       } finally {
         setBuilding(false);
       }
@@ -143,7 +152,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
       await onRefreshStatus();
       notify(t.common.pinned, "success");
     } catch (e: any) {
-      notify(e.message || "Failed to pin chart", "error");
+      notify(e.message || t.shared.errors.pinFailed, "error");
     }
   };
 
@@ -159,6 +168,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
       const qOk =
         !q ||
         c.name.toLowerCase().includes(q) ||
+        (c.name_fr || "").toLowerCase().includes(q) ||
         c.id.toLowerCase().includes(q) ||
         c.keywords.toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q);
@@ -172,6 +182,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
     return catalog.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
+        (c.name_fr || "").toLowerCase().includes(q) ||
         c.category.toLowerCase().includes(q) ||
         c.guide.toLowerCase().includes(q) ||
         c.importance.toLowerCase().includes(q)
@@ -200,15 +211,23 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
     const numCol = schema.find((c) => c.sem_type === "numeric")?.name || "sales";
     const catCol = schema.find((c) => c.sem_type === "categorical")?.name || "category";
     const dtCol = schema.find((c) => c.sem_type === "datetime")?.name;
-    const examples = [
-      `total ${numCol} by ${catCol}`,
-      `pareto ${numCol} by ${catCol}`,
-      `top 5 ${catCol} by ${numCol}`,
-      `distribution of ${numCol}`,
-    ];
-    if (dtCol) examples.unshift(`${numCol} over ${dtCol}`);
+    const examples =
+      lang === "en"
+        ? [
+            `total ${numCol} by ${catCol}`,
+            `pareto ${numCol} by ${catCol}`,
+            `top 5 ${catCol} by ${numCol}`,
+            `distribution of ${numCol}`,
+          ]
+        : [
+            `total ${numCol} par ${catCol}`,
+            `pareto ${numCol} par ${catCol}`,
+            `top 5 ${catCol} par ${numCol}`,
+            `distribution de ${numCol}`,
+          ];
+    if (dtCol) examples.unshift(lang === "en" ? `${numCol} over ${dtCol}` : `évolution de ${numCol} par ${dtCol}`);
     return examples.slice(0, 4);
-  }, [schema]);
+  }, [schema, lang]);
 
   if (!status?.has_data) {
     return (
@@ -217,7 +236,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
           <BarChart3 className="h-10 w-10 mb-3" style={{ color: "var(--brand-accent)" }} />
           <h2 className="text-base font-semibold">{t.common.noData}</h2>
           <Button className="mt-4" variant="outline" onClick={() => onNavigate("home")}>
-            {lang === "en" ? "Load a Dataset" : "Charger un Jeu"}
+            {t.shared.loadDataset}
           </Button>
         </CardContent>
       </Card>
@@ -286,7 +305,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                           : { backgroundColor: "var(--surface-card-2)", color: "var(--text-muted)" }
                       }
                     >
-                      {cat}
+                      {chartCategoryLabel(t, cat)}
                     </button>
                   ))}
                 </div>
@@ -296,7 +315,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                   <Select value={chartType} onChange={(e) => setChartType(e.target.value)}>
                     {(filteredCatalog.length ? filteredCatalog : catalog).map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} ({c.category})
+                        {chartName(c, lang)} ({chartCategoryLabel(t, c.category)})
                       </option>
                     ))}
                   </Select>
@@ -306,7 +325,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                   <div>
                     <label className="mb-1 block text-xs font-medium">{t.visualize.builder.xAxis}</label>
                     <Select value={xCol} onChange={(e) => setXCol(e.target.value)}>
-                      <option value="">(None)</option>
+                      <option value="">{t.shared.none}</option>
                       {schema.map((c) => (
                         <option key={c.name} value={c.name}>
                           {c.name}
@@ -317,7 +336,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                   <div>
                     <label className="mb-1 block text-xs font-medium">{t.visualize.builder.yAxis}</label>
                     <Select value={yCol} onChange={(e) => setYCol(e.target.value)}>
-                      <option value="">(None / Count)</option>
+                      <option value="">{t.shared.noneCount}</option>
                       {schema.map((c) => (
                         <option key={c.name} value={c.name}>
                           {c.name}
@@ -332,14 +351,14 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                     <label className="mb-1 block text-xs font-medium">{t.visualize.builder.agg}</label>
                     <Select value={aggregation} onChange={(e) => setAggregation(e.target.value)}>
                       {["sum", "mean", "median", "count", "nunique", "min", "max"].map((a) => (
-                        <option key={a} value={a}>{a}</option>
+                        <option key={a} value={a}>{aggLabel(t, a)}</option>
                       ))}
                     </Select>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium">{t.visualize.builder.colorBy}</label>
                     <Select value={colorCol} onChange={(e) => setColorCol(e.target.value)}>
-                      <option value="">(None)</option>
+                      <option value="">{t.shared.none}</option>
                       {schema.map((c) => (
                         <option key={c.name} value={c.name}>{c.name}</option>
                       ))}
@@ -351,23 +370,23 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                   <div>
                     <label className="mb-1 block text-xs font-medium">{t.visualize.builder.sizeBy}</label>
                     <Select value={sizeCol} onChange={(e) => setSizeCol(e.target.value)}>
-                      <option value="">(None)</option>
+                      <option value="">{t.shared.none}</option>
                       {schema.filter((c) => c.sem_type === "numeric").map((c) => (
                         <option key={c.name} value={c.name}>{c.name}</option>
                       ))}
                     </Select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium">Sort</label>
+                    <label className="mb-1 block text-xs font-medium">{t.shared.sortLabel}</label>
                     <Select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                      <option value="none">Default</option>
-                      <option value="y_desc">Y Desc</option>
-                      <option value="y_asc">Y Asc</option>
-                      <option value="x_asc">X Asc</option>
+                      <option value="none">{t.shared.sort.none}</option>
+                      <option value="y_desc">{t.shared.sort.y_desc}</option>
+                      <option value="y_asc">{t.shared.sort.y_asc}</option>
+                      <option value="x_asc">{t.shared.sort.x_asc}</option>
                     </Select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium">Top N</label>
+                    <label className="mb-1 block text-xs font-medium">{t.shared.topN}</label>
                     <Input type="number" min="1" max="100" value={topN} onChange={(e) => setTopN(e.target.value)} />
                   </div>
                 </div>
@@ -377,7 +396,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                   <Input
                     value={chartTitle}
                     onChange={(e) => setChartTitle(e.target.value)}
-                    placeholder="Optional custom title"
+                    placeholder={lang === "en" ? "Optional custom title" : "Titre personnalisé (optionnel)"}
                   />
                 </div>
 
@@ -398,8 +417,8 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
                   <div>
-                    <CardTitle className="text-base">{selectedMeta?.name || chartType}</CardTitle>
-                    <CardDescription>{selectedMeta?.dataNeeded}</CardDescription>
+                    <CardTitle className="text-base">{chartName(selectedMeta, lang) || chartType}</CardTitle>
+                    <CardDescription>{dataNeededLabel(selectedMeta?.dataNeeded, lang)}</CardDescription>
                   </div>
                   <div className="flex gap-2">
                     {built?.table_data?.length ? (
@@ -430,7 +449,9 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                     <PlotlyChart figure={built.plotly_json} height={410} />
                   ) : (
                     <div className="py-16 text-center text-xs" style={{ color: "var(--text-muted)" }}>
-                      Select X/Y columns on the left to build your visualization.
+                      {lang === "en"
+                        ? "Select X/Y columns on the left to build your visualization."
+                        : "Choisissez les colonnes X/Y à gauche pour construire votre visualisation."}
                     </div>
                   )}
                 </CardContent>
@@ -442,16 +463,18 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                   <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2 text-xs">
                     <div>
                       <div className="font-semibold mb-1" style={{ color: "var(--brand-accent)" }}>
-                        When to use {selectedMeta.name}
+                        {lang === "en" ? "When to use" : "Quand utiliser :"} {chartName(selectedMeta, lang)}
                       </div>
                       <p className="leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                        {selectedMeta.guide}
+                        {chartText(selectedMeta, "guide", lang)}
                       </p>
                     </div>
                     <div>
-                      <div className="font-semibold mb-1 text-emerald-500">Analytical Importance</div>
+                      <div className="font-semibold mb-1 text-emerald-500">
+                        {lang === "en" ? "Analytical Importance" : "Intérêt analytique"}
+                      </div>
                       <p className="leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                        {selectedMeta.importance}
+                        {chartText(selectedMeta, "importance", lang)}
                       </p>
                     </div>
                   </CardContent>
@@ -463,7 +486,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                 <Card>
                   <CardHeader className="py-3">
                     <CardTitle className="text-sm">
-                      {lang === "en" ? "Underlying Aggregated Data" : "Données Agrégées Sous-Jacentes"} ({built.table_data.length} rows)
+                      {lang === "en" ? "Underlying Aggregated Data" : "Données Agrégées Sous-Jacentes"} ({built.table_data.length} {t.common.rows})
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-0">
@@ -506,7 +529,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                 className="pl-8 text-xs"
               />
             </div>
-            <Badge variant="secondary">{guideItems.length} / {catalog.length} charts</Badge>
+            <Badge variant="secondary">{guideItems.length} / {catalog.length} {t.shared.charts}</Badge>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -514,15 +537,15 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
               <Card key={item.id} className="flex flex-col justify-between">
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-sm">{item.name}</CardTitle>
-                    <Badge variant="outline" className="text-[10px]">{item.category}</Badge>
+                    <CardTitle className="text-sm">{chartName(item, lang)}</CardTitle>
+                    <Badge variant="outline" className="text-[10px]">{chartCategoryLabel(t, item.category)}</Badge>
                   </div>
-                  <CardDescription className="font-mono text-[10px]">{item.dataNeeded}</CardDescription>
+                  <CardDescription className="font-mono text-[10px]">{dataNeededLabel(item.dataNeeded, lang)}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2.5 text-xs">
-                  <p style={{ color: "var(--text-muted)" }}>{item.guide}</p>
+                  <p style={{ color: "var(--text-muted)" }}>{chartText(item, "guide", lang)}</p>
                   <div className="rounded-lg p-2.5 text-[11px]" style={{ backgroundColor: "var(--surface-card-2)" }}>
-                    <strong className="text-emerald-500">Importance:</strong> {item.importance}
+                    <strong className="text-emerald-500">{lang === "en" ? "Importance:" : "Intérêt :"}</strong> {chartText(item, "importance", lang)}
                   </div>
                   <Button
                     size="sm"
@@ -578,7 +601,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                           : { backgroundColor: "var(--surface-card-2)", borderColor: "var(--surface-line)" }
                       }
                     >
-                      {col.name} <span className="opacity-65 text-[10px]">({col.sem_type})</span>
+                      {col.name} <span className="opacity-65 text-[10px]">({semTypeLabel(t, col.sem_type)})</span>
                     </button>
                   );
                 })}
@@ -592,7 +615,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                     const r = await api.recommendCharts(recCols);
                     setRecs(r);
                   } catch (e: any) {
-                    notify(e.message || "Recommendation failed", "error");
+                    notify(e.message || (lang === "en" ? "Recommendation failed" : "Échec des recommandations"), "error");
                   } finally {
                     setLoadingRecs(false);
                   }
@@ -637,7 +660,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                           runBuildChart(rec.spec);
                         }}
                       >
-                        Open in Builder
+                        {lang === "en" ? "Open in Builder" : "Ouvrir dans le créateur"}
                       </Button>
                       <Button size="sm" onClick={() => handlePinSpec(rec.spec)} className="gap-1">
                         <Pin className="h-3.5 w-3.5" />
@@ -677,7 +700,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                       try {
                         setNlqRes(await api.runNLQ(nlqQuery));
                       } catch (err: any) {
-                        notify(err.message || "NLQ failed", "error");
+                        notify(err.message || (lang === "en" ? "NLQ failed" : "Échec de la requête NLQ"), "error");
                       } finally {
                         setRunningNlq(false);
                       }
@@ -691,7 +714,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                     try {
                       setNlqRes(await api.runNLQ(nlqQuery));
                     } catch (err: any) {
-                      notify(err.message || "NLQ failed", "error");
+                      notify(err.message || (lang === "en" ? "NLQ failed" : "Échec de la requête NLQ"), "error");
                     } finally {
                       setRunningNlq(false);
                     }
@@ -747,7 +770,7 @@ export function VisualizePage({ status, lang, onRefreshStatus, onNavigate }: Vis
                 {nlqRes.success && nlqRes.plotly_json ? (
                   <PlotlyChart figure={nlqRes.plotly_json} height={380} />
                 ) : (
-                  <div className="text-xs text-rose-500">{nlqRes.error || "Could not parse query."}</div>
+                  <div className="text-xs text-rose-500">{nlqRes.error || (lang === "en" ? "Could not parse query." : "Requête non comprise.")}</div>
                 )}
               </CardContent>
             </Card>

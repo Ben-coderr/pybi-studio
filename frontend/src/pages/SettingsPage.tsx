@@ -105,8 +105,8 @@ export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps
                       </span>
                     )}
                   </div>
-                  <div className="text-xs font-semibold">{card.label}</div>
-                  <div className="text-[10px] opacity-70">{card.desc}</div>
+                  <div className="text-xs font-semibold">{t.settings.themes[card.id]?.label ?? card.label}</div>
+                  <div className="text-[10px] opacity-70">{t.settings.themes[card.id]?.desc ?? card.desc}</div>
                 </button>
               );
             })}
@@ -132,7 +132,7 @@ export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps
                     }}
                   >
                     <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: hex }} />
-                    <span>{name}</span>
+                    <span>{t.settings.accents[name] ?? name}</span>
                   </button>
                 );
               })}
@@ -187,33 +187,33 @@ export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium">Preview Page Size</label>
+              <label className="mb-1 block text-xs font-medium">{lang === "en" ? "Preview Page Size" : "Lignes par page d'aperçu"}</label>
               <Select
                 value={String(settings.previewRows)}
                 onChange={(e) => updateSettings({ previewRows: Number(e.target.value) })}
               >
                 {[10, 25, 50, 100].map((v) => (
                   <option key={v} value={v}>
-                    {v} rows
+                    {v} {t.common.rows}
                   </option>
                 ))}
               </Select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">Display Decimals</label>
+              <label className="mb-1 block text-xs font-medium">{lang === "en" ? "Display Decimals" : "Décimales affichées"}</label>
               <Select
                 value={String(settings.decimals)}
                 onChange={(e) => updateSettings({ decimals: Number(e.target.value) })}
               >
                 {[0, 1, 2, 3, 4].map((v) => (
                   <option key={v} value={v}>
-                    {v} decimals
+                    {v} {lang === "en" ? "decimals" : "décimales"}
                   </option>
                 ))}
               </Select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">ML Random Seed</label>
+              <label className="mb-1 block text-xs font-medium">{lang === "en" ? "ML Random Seed" : "Graine aléatoire ML"}</label>
               <Input
                 type="number"
                 value={settings.defaultSeed}
@@ -221,7 +221,7 @@ export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">Test Split (%)</label>
+              <label className="mb-1 block text-xs font-medium">{lang === "en" ? "Test Split (%)" : "Part de test (%)"}</label>
               <Input
                 type="number"
                 min={10}
@@ -238,9 +238,9 @@ export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps
       <Card>
         <CardContent className="flex flex-wrap items-center justify-between gap-4 py-4">
           <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-            Active Dataset:{" "}
+            {lang === "en" ? "Active Dataset:" : "Jeu de données actif :"}{" "}
             <strong className="text-[var(--text-main)]">
-              {status?.has_data ? `${status.dataset_name} (${status.rows.toLocaleString()} × ${status.cols})` : "None"}
+              {status?.has_data ? `${status.dataset_name} (${status.rows.toLocaleString()} × ${status.cols})` : lang === "en" ? "None" : "Aucun"}
             </strong>
           </div>
           {status?.has_data && (

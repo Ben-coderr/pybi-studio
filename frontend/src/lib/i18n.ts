@@ -176,6 +176,14 @@ export const translations = {
       exportHtml: "Export HTML Report",
       exportCsv: "Filtered CSV",
       clearDashboard: "Clear Dashboard",
+      formats: { number: "number", integer: "integer", currency: "currency", percent: "percent" } as Record<string, string>,
+      ruleOps: {
+        equals: "equals",
+        not_equals: "not equals",
+        contains: "contains",
+        greater_than: "greater than",
+        less_than: "less than",
+      } as Record<string, string>,
     },
     insights: {
       title: "Automated Statistical Insights",
@@ -183,6 +191,7 @@ export const translations = {
       noInsights: "Dataset is too small or uniform to extract strong statistical patterns.",
       importance: "Relevance Score",
       pinInsight: "Pin to Dashboard",
+      categories: { all: "all", correlation: "correlation", trend: "trend", outlier: "outlier", pareto: "pareto", gap: "gap", skewness: "skewness" } as Record<string, string>,
     },
     ml: {
       title: "Machine Learning Studio",
@@ -225,10 +234,49 @@ export const translations = {
       rankedByF1: "Ranked by macro-F1 (fair on imbalanced classes), not raw accuracy.",
       rankedByR2: "Ranked by R² on the test set.",
       balancedAccuracy: "Balanced Acc.",
+      tasks: { all: "all", regression: "regression", classification: "classification", clustering: "clustering" } as Record<string, string>,
     },
     settings: {
       title: "Workspace Settings",
       subtitle: "Customize visual theme, accent color, branding, defaults, and session state.",
+      themes: {
+        light: { label: "Studio Light", desc: "Crisp daylight white" },
+        midnight: { label: "Midnight Navy", desc: "Deep analytical navy" },
+        slate: { label: "Graphite Slate", desc: "Balanced cool gray" },
+        black: { label: "Obsidian Black", desc: "High-contrast OLED" },
+      } as Record<string, { label: string; desc: string }>,
+      accents: {} as Record<string, string>,
+    },
+    shared: {
+      none: "(None)",
+      noneCount: "(None / Count)",
+      loadDataset: "Load a Dataset",
+      clean: "Clean",
+      raw: "Raw",
+      rowsShort: "rows",
+      colsShort: "cols",
+      charts: "charts",
+      sortLabel: "Sort",
+      topN: "Top N",
+      sort: { none: "Default", y_desc: "Y Desc", y_asc: "Y Asc", x_asc: "X Asc" },
+      agg: { sum: "sum", mean: "mean", median: "median", count: "count", nunique: "nunique", min: "min", max: "max", std: "std", distinct: "distinct" },
+      semTypes: { numeric: "numeric", categorical: "categorical", datetime: "datetime", boolean: "boolean", id: "id", text: "text" },
+      chartCategories: {
+        all: "all",
+        Comparison: "Comparison",
+        "Trend & Time": "Trend & Time",
+        "Part-to-Whole": "Part-to-Whole",
+        Distribution: "Distribution",
+        Relationship: "Relationship",
+        "Business & Flow": "Business & Flow",
+      },
+      errors: {
+        generic: "Something went wrong",
+        uploadFailed: "Upload failed",
+        resetFailed: "Reset failed",
+        toggleFailed: "Toggle failed",
+        pinFailed: "Failed to pin chart",
+      },
     },
   },
   fr: {
@@ -406,6 +454,14 @@ export const translations = {
       exportHtml: "Exporter Rapport HTML",
       exportCsv: "CSV Filtré",
       clearDashboard: "Vider le Tableau",
+      formats: { number: "nombre", integer: "entier", currency: "monétaire", percent: "pourcentage" } as Record<string, string>,
+      ruleOps: {
+        equals: "égal à",
+        not_equals: "différent de",
+        contains: "contient",
+        greater_than: "supérieur à",
+        less_than: "inférieur à",
+      } as Record<string, string>,
     },
     insights: {
       title: "Insights Statistiques Automatiques",
@@ -413,6 +469,7 @@ export const translations = {
       noInsights: "Jeu de données trop restreint ou uniforme pour extraire des motifs marquants.",
       importance: "Score de Pertinence",
       pinInsight: "Épingler au Tableau",
+      categories: { all: "tous", correlation: "corrélation", trend: "tendance", outlier: "valeur extrême", pareto: "pareto", gap: "écart", skewness: "asymétrie" } as Record<string, string>,
     },
     ml: {
       title: "Studio Machine Learning",
@@ -455,10 +512,108 @@ export const translations = {
       rankedByF1: "Classement par F1 macro (équitable sur classes déséquilibrées), pas par exactitude brute.",
       rankedByR2: "Classement par R² sur le jeu de test.",
       balancedAccuracy: "Exactitude équilibrée",
+      tasks: { all: "tous", regression: "régression", classification: "classification", clustering: "clustering" } as Record<string, string>,
     },
     settings: {
       title: "Paramètres de l'Espace",
       subtitle: "Personnalisez le thème, la couleur d'accent, la marque, les valeurs par défaut et la session.",
+      themes: {
+        light: { label: "Studio Clair", desc: "Blanc lumineux et net" },
+        midnight: { label: "Bleu Nuit", desc: "Bleu marine profond" },
+        slate: { label: "Ardoise Graphite", desc: "Gris froid équilibré" },
+        black: { label: "Noir Obsidienne", desc: "Contraste élevé OLED" },
+      } as Record<string, { label: string; desc: string }>,
+      accents: { Emerald: "Émeraude", Amber: "Ambre", Teal: "Sarcelle" } as Record<string, string>,
+    },
+    shared: {
+      none: "(Aucune)",
+      noneCount: "(Aucune / Comptage)",
+      loadDataset: "Charger un Jeu",
+      clean: "Nettoyé",
+      raw: "Brut",
+      rowsShort: "lignes",
+      colsShort: "col.",
+      charts: "graphiques",
+      sortLabel: "Tri",
+      topN: "Top N",
+      sort: { none: "Par défaut", y_desc: "Y décroissant", y_asc: "Y croissant", x_asc: "X croissant" },
+      agg: { sum: "somme", mean: "moyenne", median: "médiane", count: "comptage", nunique: "nb distincts", min: "min", max: "max", std: "écart-type", distinct: "distincts" },
+      semTypes: { numeric: "numérique", categorical: "catégorielle", datetime: "date/heure", boolean: "booléen", id: "identifiant", text: "texte" },
+      chartCategories: {
+        all: "tous",
+        Comparison: "Comparaison",
+        "Trend & Time": "Tendance & Temps",
+        "Part-to-Whole": "Part du total",
+        Distribution: "Distribution",
+        Relationship: "Relation",
+        "Business & Flow": "Business & Flux",
+      },
+      errors: {
+        generic: "Une erreur est survenue",
+        uploadFailed: "Échec de l'import",
+        resetFailed: "Échec de la réinitialisation",
+        toggleFailed: "Échec du basculement",
+        pinFailed: "Impossible d'épingler le graphique",
+      },
     },
   },
 };
+
+type Dict = (typeof translations)["en"];
+
+/** Look up a label in a {key: label} map, falling back to the raw key. */
+export function labelOf<T extends Record<string, string>>(map: T, key: string): string {
+  return (map as Record<string, string>)[key] ?? key;
+}
+
+/** Display label for a backend semantic type (numeric, categorical, ...). */
+export function semTypeLabel(t: Dict, semType: string): string {
+  return labelOf(t.shared.semTypes, semType);
+}
+
+/** Display label for an aggregation id (sum, mean, ...). */
+export function aggLabel(t: Dict, agg: string): string {
+  return labelOf(t.shared.agg, agg);
+}
+
+/** Display label for a chart catalog category. */
+export function chartCategoryLabel(t: Dict, category: string): string {
+  return labelOf(t.shared.chartCategories, category);
+}
+
+/** Localized chart name from a catalog entry (falls back to the English name). */
+export function chartName(item: { name: string; name_fr?: string } | undefined | null, lang: Language): string {
+  if (!item) return "";
+  return lang === "fr" && item.name_fr ? item.name_fr : item.name;
+}
+
+/** Localized guide / importance text from a catalog entry. */
+export function chartText(
+  item: { guide: string; importance: string; guide_fr?: string; importance_fr?: string },
+  field: "guide" | "importance",
+  lang: Language
+): string {
+  const fr = field === "guide" ? item.guide_fr : item.importance_fr;
+  return lang === "fr" && fr ? fr : item[field];
+}
+
+const DATA_NEEDED_FR: Array<[RegExp, string]> = [
+  [/All Numeric \(no axes\)/g, "Tout numérique (sans axes)"],
+  [/Numeric Column/g, "Colonne numérique"],
+  [/Stage Category/g, "Catégorie d'étape"],
+  [/Optional Category/g, "Catégorie optionnelle"],
+  [/Optional Color/g, "Couleur optionnelle"],
+  [/Date\/Ordered/g, "Date/Ordonné"],
+  [/Category\/Date/g, "Catégorie/Date"],
+  [/Color\/Series/g, "Couleur/Série"],
+  [/Category/g, "Catégorie"],
+  [/Numeric/g, "Numérique"],
+  [/Size/g, "Taille"],
+  [/\bOR\b/g, "OU"],
+];
+
+/** Localized "data needed" hint from the chart catalog. */
+export function dataNeededLabel(text: string | undefined, lang: Language): string {
+  if (!text || lang === "en") return text ?? "";
+  return DATA_NEEDED_FR.reduce((acc, [re, rep]) => acc.replace(re, rep), text);
+}

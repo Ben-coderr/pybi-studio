@@ -176,7 +176,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
         if (cfg.datetime_columns?.length) setTimeCol(cfg.datetime_columns[0]);
       }
     } catch (e: any) {
-      notify(e.message || "Failed to load ML config", "error");
+      notify(e.message || (lang === "en" ? "Failed to load ML config" : "Impossible de charger la configuration ML"), "error");
     }
   }, [status?.has_data, status?.dataset_name, status?.use_cleaned, status?.recipe_steps, notify]);
 
@@ -225,7 +225,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
       await onRefreshStatus();
       notify(lang === "en" ? `Trained ${res.model_name}` : `${res.model_name} entraîné`, "success");
     } catch (e: any) {
-      notify(e.message || "Training failed", "error");
+      notify(e.message || (lang === "en" ? "Training failed" : "Échec de l'entraînement"), "error");
     } finally {
       setTraining(false);
     }
@@ -248,7 +248,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
       const res = await api.compareML(payload);
       setCompareRes(res);
     } catch (e: any) {
-      notify(e.message || "Model comparison failed", "error");
+      notify(e.message || (lang === "en" ? "Model comparison failed" : "Échec de la comparaison des modèles"), "error");
     } finally {
       setComparing(false);
     }
@@ -256,7 +256,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
 
   const handleCluster = async () => {
     if (clusterCols.length < 2) {
-      notify("Select at least 2 numeric columns for clustering.", "error");
+      notify((lang === "en" ? "Select at least 2 numeric columns for clustering." : "Sélectionnez au moins 2 colonnes numériques pour le clustering."), "error");
       return;
     }
     setClustering(true);
@@ -264,7 +264,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
       const res = await api.clusterML({ features: clusterCols, k: clusterK, random_state: seed });
       setClusterRes(res);
     } catch (e: any) {
-      notify(e.message || "Clustering failed", "error");
+      notify(e.message || (lang === "en" ? "Clustering failed" : "Échec du clustering"), "error");
     } finally {
       setClustering(false);
     }
@@ -294,7 +294,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
     } catch (e: any) {
       setWhatIfResult(null);
       setWhatIfWarnings([]);
-      notify(e.message || "Prediction failed", "error");
+      notify(e.message || (lang === "en" ? "Prediction failed" : "Échec de la prédiction"), "error");
     }
   };
 
@@ -308,9 +308,9 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
       a.download = `scored_${file.name}`;
       a.click();
       URL.revokeObjectURL(url);
-      notify("Batch predictions downloaded.", "success");
+      notify((lang === "en" ? "Batch predictions downloaded." : "Prédictions par lot téléchargées."), "success");
     } catch (e: any) {
-      notify(e.message || "Batch scoring failed", "error");
+      notify(e.message || (lang === "en" ? "Batch scoring failed" : "Échec du scoring par lot"), "error");
     } finally {
       setBatchLoading(false);
     }
@@ -339,7 +339,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
           <BrainCircuit className="h-10 w-10 mb-3" style={{ color: "var(--brand-accent)" }} />
           <h2 className="text-base font-semibold">{t.common.noData}</h2>
           <Button className="mt-4" variant="outline" onClick={() => onNavigate("home")}>
-            {lang === "en" ? "Load a Dataset" : "Charger un Jeu"}
+            {t.shared.loadDataset}
           </Button>
         </CardContent>
       </Card>
@@ -358,7 +358,9 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
       {!config?.ready ? (
         <Card>
           <CardContent className="py-10 text-center text-xs" style={{ color: "var(--text-muted)" }}>
-            At least 10 rows are required for Machine Learning workflows.
+            {lang === "en"
+              ? "At least 10 rows are required for Machine Learning workflows."
+              : "Au moins 10 lignes sont nécessaires pour le Machine Learning."}
           </CardContent>
         </Card>
       ) : (
@@ -366,11 +368,11 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
           <TabsList>
             <TabsTrigger value="train" className="gap-1.5">
               <Play className="h-3.5 w-3.5" />
-              Train &amp; Evaluate
+              {lang === "en" ? "Train & Evaluate" : "Entraîner & évaluer"}
             </TabsTrigger>
             <TabsTrigger value="compare" className="gap-1.5">
               <Trophy className="h-3.5 w-3.5" />
-              Compare 6 Models
+              {lang === "en" ? "Compare 6 Models" : "Comparer 6 modèles"}
             </TabsTrigger>
             <TabsTrigger value="cluster" className="gap-1.5">
               <ScatterChart className="h-3.5 w-3.5" />
@@ -378,7 +380,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
             </TabsTrigger>
             <TabsTrigger value="guide" className="gap-1.5">
               <BookOpen className="h-3.5 w-3.5" />
-              Model Guide (13)
+              {lang === "en" ? "Model Guide (13)" : "Guide des modèles (13)"}
             </TabsTrigger>
           </TabsList>
 
@@ -399,7 +401,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                     </Select>
                     <div className="flex items-center justify-between text-xs">
                       <span style={{ color: "var(--text-muted)" }}>{t.ml.taskDetected}:</span>
-                      <Badge variant="outline" className="uppercase">{taskType}</Badge>
+                      <Badge variant="outline" className="uppercase">{t.ml.tasks[taskType] ?? taskType}</Badge>
                     </div>
                   </CardContent>
                 </Card>
@@ -408,7 +410,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                   <CardHeader className="flex flex-row items-center justify-between pb-2">
                     <CardTitle className="text-sm">{t.ml.step2}</CardTitle>
                     <span className="text-[11px] font-mono" style={{ color: "var(--text-muted)" }}>
-                      {selectedFeatures.length} selected
+                      {selectedFeatures.length} {lang === "en" ? "selected" : "sélectionnées"}
                     </span>
                   </CardHeader>
                   <CardContent>
@@ -457,7 +459,9 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="mb-1 block text-xs font-medium">Test Split ({testSplitPct}%)</label>
+                        <label className="mb-1 block text-xs font-medium">
+                          {lang === "en" ? "Test Split" : "Part de test"} ({testSplitPct}%)
+                        </label>
                         <input
                           type="range"
                           min={10}
@@ -468,7 +472,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium">Random Seed</label>
+                        <label className="mb-1 block text-xs font-medium">{lang === "en" ? "Random Seed" : "Graine aléatoire"}</label>
                         <Input
                           type="number"
                           value={seed}
@@ -485,12 +489,14 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                           checked={chronological}
                           onChange={(e) => setChronological(e.target.checked)}
                         />
-                        <span>Chronological Time-Series Split</span>
+                        <span>{lang === "en" ? "Chronological Time-Series Split" : "Découpage chronologique (série temporelle)"}</span>
                       </label>
                       {chronological && config.datetime_columns.length > 0 && (
                         <Select value={timeCol} onChange={(e) => setTimeCol(e.target.value)} className="h-7 text-xs">
                           {config.datetime_columns.map((dt) => (
-                            <option key={dt} value={dt}>Order by {dt}</option>
+                            <option key={dt} value={dt}>
+                              {lang === "en" ? "Order by" : "Trier par"} {dt}
+                            </option>
                           ))}
                         </Select>
                       )}
@@ -529,7 +535,9 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                     <CardContent className="flex flex-col items-center justify-center py-20 text-center">
                       <Sliders className="h-10 w-10 mb-3 opacity-50" style={{ color: "var(--brand-accent)" }} />
                       <p className="text-xs max-w-md" style={{ color: "var(--text-muted)" }}>
-                        Configure target, predictors, and algorithm on the left, then click Train Model to see evaluation metrics, feature drivers, and What-If scoring.
+                        {lang === "en"
+                          ? "Configure target, predictors, and algorithm on the left, then click Train Model to see evaluation metrics, feature drivers, and What-If scoring."
+                          : "Choisissez la cible, les variables prédictives et l'algorithme à gauche, puis cliquez sur Entraîner le Modèle pour voir les métriques, les facteurs clés et le simulateur What-If."}
                       </p>
                     </CardContent>
                   </Card>
@@ -544,7 +552,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <CardTitle className="text-base">{trainRes.model_name} — {trainRes.target_col}</CardTitle>
                           <Badge variant="outline" className="font-mono text-[11px]">
-                            Train: {trainRes.split_info.train_size} · Test: {trainRes.split_info.test_size}
+                            {lang === "en" ? "Train" : "Entraînement"}: {trainRes.split_info.train_size} · Test: {trainRes.split_info.test_size}
                           </Badge>
                         </div>
                         <CardDescription>{t.ml.takeawayTitle}</CardDescription>
@@ -569,7 +577,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                               <div className="mt-1 font-mono text-xl font-bold">{val}</div>
                               {base !== undefined && (
                                 <div className="text-[10px] font-mono" style={{ color: "var(--text-muted)" }}>
-                                  Dummy: {base}
+                                  {lang === "en" ? "Dummy" : "Référence"}: {base}
                                 </div>
                               )}
                             </CardContent>
@@ -604,13 +612,13 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                               ]}
                               layout={{
                                 yaxis: { autorange: "reversed" },
-                                xaxis: { title: "Normalized Importance (%)" },
+                                xaxis: { title: (lang === "en" ? "Normalized Importance (%)" : "Importance normalisée (%)") },
                                 margin: { t: 12, r: 20, b: 40, l: 110 },
                               }}
                             />
                           ) : (
                             <div className="py-12 text-center text-xs" style={{ color: "var(--text-muted)" }}>
-                              No feature importance vector returned.
+                              {lang === "en" ? "No feature importance vector returned." : "Aucune importance de variable renvoyée."}
                             </div>
                           )}
                         </CardContent>
@@ -619,7 +627,9 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                       <Card>
                         <CardHeader className="pb-1">
                           <CardTitle className="text-sm">
-                            {trainRes.task_type === "regression" ? "Actual vs Predicted (Test Set)" : "Confusion Matrix (Test Set)"}
+                            {trainRes.task_type === "regression"
+                              ? lang === "en" ? "Actual vs Predicted (Test Set)" : "Réel vs prédit (jeu de test)"
+                              : lang === "en" ? "Confusion Matrix (Test Set)" : "Matrice de confusion (jeu de test)"}
                           </CardTitle>
                         </CardHeader>
                         <CardContent>
@@ -633,12 +643,12 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                                   x: trainRes.actual_vs_predicted.actual,
                                   y: trainRes.actual_vs_predicted.predicted,
                                   marker: { color: accentHex, opacity: 0.75, size: 7 },
-                                  name: "Predictions",
+                                  name: (lang === "en" ? "Predictions" : "Prédictions"),
                                 },
                               ]}
                               layout={{
-                                xaxis: { title: "Actual" },
-                                yaxis: { title: "Predicted" },
+                                xaxis: { title: (lang === "en" ? "Actual" : "Réel") },
+                                yaxis: { title: (lang === "en" ? "Predicted" : "Prédit") },
                                 margin: { t: 16, r: 20, b: 44, l: 54 },
                               }}
                             />
@@ -656,8 +666,8 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                                 },
                               ]}
                               layout={{
-                                xaxis: { title: "Predicted" },
-                                yaxis: { title: "Actual", autorange: "reversed" },
+                                xaxis: { title: (lang === "en" ? "Predicted" : "Prédit") },
+                                yaxis: { title: (lang === "en" ? "Actual" : "Réel"), autorange: "reversed" },
                                 margin: { t: 16, r: 20, b: 48, l: 74 },
                               }}
                             />
@@ -710,8 +720,12 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
 
                       <Card className="xl:col-span-4">
                         <CardHeader className="pb-2">
-                          <CardTitle className="text-sm">Batch CSV Scoring</CardTitle>
-                          <CardDescription>Upload new records to download predictions CSV.</CardDescription>
+                          <CardTitle className="text-sm">{lang === "en" ? "Batch CSV Scoring" : "Scoring CSV par lot"}</CardTitle>
+                          <CardDescription>
+                            {lang === "en"
+                              ? "Upload new records to download predictions CSV."
+                              : "Importez de nouveaux enregistrements pour télécharger les prédictions en CSV."}
+                          </CardDescription>
                         </CardHeader>
                         <CardContent>
                           <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-5 text-center hover:bg-zinc-500/5" style={{ borderColor: "var(--surface-line)" }}>
@@ -728,7 +742,9 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                             ) : (
                               <Upload className="h-6 w-6" style={{ color: "var(--brand-accent)" }} />
                             )}
-                            <span className="mt-2 text-xs font-medium">Upload CSV / Excel to Score</span>
+                            <span className="mt-2 text-xs font-medium">
+                              {lang === "en" ? "Upload CSV / Excel to Score" : "Importer un CSV / Excel à scorer"}
+                            </span>
                           </label>
                         </CardContent>
                       </Card>
@@ -744,8 +760,17 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
             <Card>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div className="text-xs">
-                  Benchmarking all <strong>6 {taskType}</strong> algorithms predicting{" "}
-                  <Badge variant="outline" className="font-mono">{targetCol}</Badge> using {selectedFeatures.length} features.
+                  {lang === "en" ? (
+                    <>
+                      Benchmarking all <strong>6 {taskType}</strong> algorithms predicting{" "}
+                      <Badge variant="outline" className="font-mono">{targetCol}</Badge> using {selectedFeatures.length} features.
+                    </>
+                  ) : (
+                    <>
+                      Comparaison des <strong>6 algorithmes de {t.ml.tasks[taskType] ?? taskType}</strong> pour prédire{" "}
+                      <Badge variant="outline" className="font-mono">{targetCol}</Badge> à partir de {selectedFeatures.length} variables.
+                    </>
+                  )}
                 </div>
                 <Button
                   size="sm"
@@ -754,7 +779,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                   style={{ backgroundColor: "var(--brand-accent)", color: "#ffffff" }}
                 >
                   {comparing ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <Trophy className="h-4 w-4 mr-1.5" />}
-                  Run 6-Model Benchmark
+                  {lang === "en" ? "Run 6-Model Benchmark" : "Lancer la comparaison des 6 modèles"}
                 </Button>
               </CardContent>
             </Card>
@@ -763,7 +788,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <Card className="lg:col-span-6">
                   <CardHeader>
-                    <CardTitle className="text-sm">Score Comparison Leaderboard</CardTitle>
+                    <CardTitle className="text-sm">{lang === "en" ? "Score Comparison Leaderboard" : "Classement des scores"}</CardTitle>
                     <CardDescription>
                       {compareRes.task_type === "regression" ? t.ml.rankedByR2 : t.ml.rankedByF1}
                     </CardDescription>
@@ -784,7 +809,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                       ]}
                       layout={{
                         yaxis: { autorange: "reversed" },
-                        xaxis: { title: compareRes.task_type === "regression" ? "R² Score" : "F1 macro" },
+                        xaxis: { title: compareRes.task_type === "regression" ? (lang === "en" ? "R² Score" : "Score R²") : "F1 macro" },
                         margin: { t: 12, r: 20, b: 40, l: 160 },
                       }}
                     />
@@ -793,13 +818,13 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
 
                 <Card className="lg:col-span-6">
                   <CardHeader>
-                    <CardTitle className="text-sm">Benchmark Table</CardTitle>
+                    <CardTitle className="text-sm">{lang === "en" ? "Benchmark Table" : "Tableau comparatif"}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Model</TableHead>
+                          <TableHead>{lang === "en" ? "Model" : "Modèle"}</TableHead>
                           {compareRes.task_type === "regression" ? (
                             <>
                               <TableHead>R²</TableHead>
@@ -810,10 +835,10 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                             <>
                               <TableHead>F1 macro</TableHead>
                               <TableHead>{t.ml.balancedAccuracy}</TableHead>
-                              <TableHead>Accuracy</TableHead>
+                              <TableHead>{lang === "en" ? "Accuracy" : "Exactitude"}</TableHead>
                             </>
                           )}
-                          <TableHead>Time</TableHead>
+                          <TableHead>{lang === "en" ? "Time" : "Durée"}</TableHead>
                           <TableHead />
                         </TableRow>
                       </TableHeader>
@@ -850,7 +875,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                                   setActiveTab("train");
                                 }}
                               >
-                                Select
+                                {lang === "en" ? "Select" : "Choisir"}
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -867,8 +892,14 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
           <TabsContent value="cluster" className="space-y-4">
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">K-Means Segmentation + 2D PCA Projection</CardTitle>
-                <CardDescription>Select at least 2 numeric features and choose cluster count K.</CardDescription>
+                <CardTitle className="text-sm">
+                  {lang === "en" ? "K-Means Segmentation + 2D PCA Projection" : "Segmentation K-Means + projection PCA 2D"}
+                </CardTitle>
+                <CardDescription>
+                  {lang === "en"
+                    ? "Select at least 2 numeric features and choose cluster count K."
+                    : "Sélectionnez au moins 2 variables numériques et choisissez le nombre de clusters K."}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap gap-1.5">
@@ -897,7 +928,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
                   <div className="flex items-center gap-2 text-xs">
-                    <span>Clusters (K = {clusterK}):</span>
+                    <span>Clusters (K = {clusterK}) :</span>
                     <input
                       type="range"
                       min={2}
@@ -914,7 +945,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                     style={{ backgroundColor: "var(--brand-accent)", color: "#ffffff" }}
                   >
                     {clustering ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
-                    Run K-Means Clustering
+                    {lang === "en" ? "Run K-Means Clustering" : "Lancer le clustering K-Means"}
                   </Button>
                 </div>
               </CardContent>
@@ -925,9 +956,9 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <Card>
                     <CardHeader className="pb-1">
-                      <CardTitle className="text-sm">2D PCA Cluster Projection</CardTitle>
+                      <CardTitle className="text-sm">{lang === "en" ? "2D PCA Cluster Projection" : "Projection PCA 2D des clusters"}</CardTitle>
                       <CardDescription>
-                        Explained Variance: PC1 {clusterRes.explained_variance[0]?.toFixed(1)}% · PC2 {clusterRes.explained_variance[1]?.toFixed(1)}%
+                        {lang === "en" ? "Explained Variance" : "Variance expliquée"}: PC1 {clusterRes.explained_variance[0]?.toFixed(1)}% · PC2 {clusterRes.explained_variance[1]?.toFixed(1)}%
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -944,15 +975,20 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                             marker: { size: 7, opacity: 0.8 },
                           };
                         })}
-                        layout={{ xaxis: { title: "PCA Component 1" }, yaxis: { title: "PCA Component 2" } }}
+                        layout={{
+                          xaxis: { title: lang === "en" ? "PCA Component 1" : "Composante PCA 1" },
+                          yaxis: { title: lang === "en" ? "PCA Component 2" : "Composante PCA 2" },
+                        }}
                       />
                     </CardContent>
                   </Card>
 
                   <Card>
                     <CardHeader className="pb-1">
-                      <CardTitle className="text-sm">Elbow Inertia Curve</CardTitle>
-                      <CardDescription>Current K={clusterRes.k} Inertia: {clusterRes.inertia.toLocaleString()}</CardDescription>
+                      <CardTitle className="text-sm">{lang === "en" ? "Elbow Inertia Curve" : "Courbe du coude (inertie)"}</CardTitle>
+                      <CardDescription>
+                        {lang === "en" ? "Current K" : "K actuel"}={clusterRes.k} {lang === "en" ? "Inertia" : "Inertie"}: {clusterRes.inertia.toLocaleString()}
+                      </CardDescription>
                     </CardHeader>
                     <CardContent>
                       <PlotlyChart
@@ -967,7 +1003,10 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                             marker: { size: 8, color: accentHex },
                           },
                         ]}
-                        layout={{ xaxis: { title: "Number of Clusters (K)", dtick: 1 }, yaxis: { title: "Inertia (WCSS)" } }}
+                        layout={{
+                          xaxis: { title: lang === "en" ? "Number of Clusters (K)" : "Nombre de clusters (K)", dtick: 1 },
+                          yaxis: { title: lang === "en" ? "Inertia (WCSS)" : "Inertie (WCSS)" },
+                        }}
                       />
                     </CardContent>
                   </Card>
@@ -975,16 +1014,18 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-sm">Cluster Centroid Profiles</CardTitle>
+                    <CardTitle className="text-sm">{lang === "en" ? "Cluster Centroid Profiles" : "Profils des centroïdes"}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>Cluster</TableHead>
-                          <TableHead>Size</TableHead>
+                          <TableHead>{lang === "en" ? "Size" : "Taille"}</TableHead>
                           {Object.keys(clusterRes.cluster_profiles[0]?.means || {}).map((col) => (
-                            <TableHead key={col}>Mean {col}</TableHead>
+                            <TableHead key={col}>
+                              {lang === "en" ? "Mean" : "Moyenne"} {col}
+                            </TableHead>
                           ))}
                         </TableRow>
                       </TableHeader>
@@ -1014,7 +1055,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                 <Input
                   value={guideSearch}
                   onChange={(e) => setGuideSearch(e.target.value)}
-                  placeholder="Search models..."
+                  placeholder={lang === "en" ? "Search models..." : "Rechercher un modèle..."}
                   className="pl-8 text-xs"
                 />
               </div>
@@ -1031,7 +1072,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                         : { backgroundColor: "var(--surface-card)", borderColor: "var(--surface-line)" }
                     }
                   >
-                    {tk}
+                    {t.ml.tasks[tk] ?? tk}
                   </button>
                 ))}
               </div>
@@ -1043,21 +1084,21 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                   <CardHeader className="pb-2">
                     <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-sm">{item.name}</CardTitle>
-                      <Badge variant="outline" className="text-[10px] uppercase">{item.task}</Badge>
+                      <Badge variant="outline" className="text-[10px] uppercase">{t.ml.tasks[item.task] ?? item.task}</Badge>
                     </div>
                     <CardDescription>{item.badge}</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2 text-xs">
                     <p style={{ color: "var(--text-muted)" }}>{item.overview}</p>
                     <div className="rounded-lg p-2 text-[11px]" style={{ backgroundColor: "var(--surface-card-2)" }}>
-                      <strong>Best for:</strong> {item.bestFor}
+                      <strong>{lang === "en" ? "Best for:" : "Idéal pour :"}</strong> {item.bestFor}
                     </div>
                     <div className="text-[11px] text-amber-500">
-                      <strong>Watch out:</strong> {item.watchOut}
+                      <strong>{lang === "en" ? "Watch out:" : "Attention :"}</strong> {item.watchOut}
                     </div>
                     {item.task === "clustering" ? (
                       <Button size="sm" variant="outline" className="w-full" onClick={() => setActiveTab("cluster")}>
-                        Open Clustering
+                        {lang === "en" ? "Open Clustering" : "Ouvrir le clustering"}
                       </Button>
                     ) : item.task === taskType ? (
                       <Button
@@ -1069,7 +1110,7 @@ export function MLPage({ status, lang, onRefreshStatus, onNavigate }: MLPageProp
                           setActiveTab("train");
                         }}
                       >
-                        Select for {taskType}
+                        {lang === "en" ? "Select for" : "Choisir pour la"} {t.ml.tasks[taskType] ?? taskType}
                       </Button>
                     ) : null}
                   </CardContent>
