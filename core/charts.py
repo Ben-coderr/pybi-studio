@@ -50,6 +50,7 @@ class ChartSpec:
     top_n: int | None = None
     orientation: str = "v"
     barmode: str = "group"
+    time_grain: str | None = None  # "D", "W", "M", "Q", "Y" — None picks automatically
     id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
 
     def to_dict(self) -> dict[str, Any]:
@@ -83,20 +84,21 @@ def _limit_color_cardinality(df: pd.DataFrame, color: str | None) -> tuple[pd.Da
 MAX_TIME_POINTS = 60
 
 
-def bucket_dates(s: pd.Series, max_points: int = MAX_TIME_POINTS) -> pd.Series:
+def bucket_dates(s: pd.Series, max_points: int = MAX_TIME_POINTS, freq: str | None = None) -> pd.Series:
     """Group timestamps into day/week/month/quarter/year buckets so trends stay readable.
 
     One point per raw timestamp turns a 2-year daily dataset into ~700 noisy spikes;
     bucketing keeps at most ``max_points`` points.
     """
-    if s.nunique(dropna=True) <= max_points:
+    if freq is None and s.nunique(dropna=True) <= max_points:
         return s
     tz = getattr(s.dt, "tz", None)
     naive = s.dt.tz_localize(None) if tz is not None else s
-    span_days = max((naive.max() - naive.min()).days, 1)
-    for freq, days in (("D", 1), ("W", 7), ("M", 30.4), ("Q", 91.3), ("Y", 365.25)):
-        if span_days / days <= max_points:
-            break
+    if freq is None:
+        span_days = max((naive.max() - naive.min()).days, 1)
+        for freq, days in (("D", 1), ("W", 7), ("M", 30.4), ("Q", 91.3), ("Y", 365.25)):
+            if span_days / days <= max_points:
+                break
     out = naive.dt.floor("D") if freq == "D" else naive.dt.to_period(freq).dt.start_time
     return out.dt.tz_localize(tz) if tz is not None else out
 
@@ -110,6 +112,7 @@ def _aggregate_df(
     top_n: int | None = None,
     sort_by: str | None = None,
     default_limit: int | None = MAX_CATEGORY_BARS,
+    time_grain: str | None = None,
 ) -> tuple[pd.DataFrame, str]:
     """Group by x (and color) and aggregate y, returning (grouped_df, val_col)."""
     if not x or x not in df.columns:
@@ -117,7 +120,7 @@ def _aggregate_df(
 
     if pd.api.types.is_datetime64_any_dtype(df[x]):
         df = df.copy()
-        df[x] = bucket_dates(df[x])
+        df[x] = bucket_dates(df[x], freq=time_grain)
 
     group_cols = [x]
     if color and color != x and color in df.columns:
@@ -373,6 +376,7 @@ def build_chart_with_data(spec: ChartSpec, df: pd.DataFrame) -> tuple[go.Figure,
         top_n=spec.top_n,
         sort_by=spec.sort_by,
         default_limit=None if c_type in ("line", "area", "stepped_line", "multi_line", "stacked_area") else MAX_CATEGORY_BARS,
+        time_grain=spec.time_grain,
     )
 
     if agg_df.empty:
