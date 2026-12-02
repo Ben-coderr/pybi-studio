@@ -637,7 +637,7 @@ function TrustCard({
               {status.use_cleaned ? h.viewCleaned : h.viewOriginal}
             </Badge>
             <Badge variant="outline" className="font-mono text-[10px]">
-              {status.recipe_steps} {h.recipeSteps}
+              {status.recipe_steps} {status.recipe_steps === 1 ? h.recipeStep : h.recipeSteps}
             </Badge>
           </div>
         )}

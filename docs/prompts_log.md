@@ -321,3 +321,24 @@ Fill one entry per significant AI interaction. The brief asks for: the actual pr
 **Verification:**
 - Fresh clone + new venv: dev mode and `--prod` both start from zero and serve the app; `pytest -q` → 140 passed.
 - `tsc --noEmit` clean; production build OK; Overview checked in a browser: empty and loaded, light and dark, EN and FR, 390 px phone (no horizontal scroll).
+
+## Entry 14 — 2026-12-02 — Professional README (Claude Opus 5.5, Claude Code)
+**Prompt (verbatim):**
+1. "commit and push it" / "yes" (open and merge PR #2; the student ran the merge command)
+2. "enhance the repo more with professional readme with the logo and drawings or pictures"
+
+**Output (summary / files):**
+- `README.md` rewritten: logo banner (light/dark via `<picture>`), badges, Overview screenshot, the three honesty promises, a screenshot gallery, two Mermaid diagrams (workflow with the model verdict, architecture), the four-domain generality table from the technical report, quick start, sample datasets, docs index and known limitations.
+- `docs/assets/logo-light.svg`, `logo-dark.svg`: banner built from the existing logo mark and brand colours.
+- `docs/assets/screenshots/`: real captures of the app on `sales.csv` (Overview, Quality, Visualize, Dashboard light/dark, Insights, ML verdict).
+- `HomePage.tsx`: "1 recipe steps" → "1 recipe step" (singular/plural keys in EN and FR).
+
+**Kept / changed / rejected — and why:**
+- Every number in the README was checked against the code or the technical report (34 charts, 13 transforms, 12 models, 140 tests, 8 routers, generality table).
+- Two first-draft claims were wrong and corrected: the LLM is used *instead of* the offline parser when a key is set (not as a fallback), and the sample generator's injected problems are missing values, duplicates, outliers and inconsistent labels.
+- The first architecture diagram was tall and tangled; redrawn left-to-right.
+- No author name or licence was added; those are the student's choice.
+
+**Verification:**
+- README rendered locally with GitHub's stylesheet and Mermaid: both diagrams draw without errors.
+- `tsc --noEmit` clean, production build OK, `pytest -q` → 140 passed.
