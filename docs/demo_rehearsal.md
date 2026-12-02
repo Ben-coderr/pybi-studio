@@ -17,8 +17,8 @@ cd frontend && npm run build && cd ..     # only if the frontend changed
 ./run.sh                                  # http://127.0.0.1:8000
 ```
 
-- One browser window at `http://127.0.0.1:8000`, 100% zoom, a desktop-width window (the layout is not built for phones).
-- **Do not refresh the browser mid-demo.** There is no URL routing, so a refresh sends you back to Overview. The data stays loaded.
+- One browser window at `http://127.0.0.1:8000`, 100% zoom, a desktop-width window (the layout also works on phones, but the demo reads best wide).
+- Refreshing is safe: each page has its own URL (`#/quality`, `#/ml`…) and the data stays loaded on the server.
 - Keep a second terminal and your editor open on `core/` and `frontend/src/pages/` for the modification request.
 - Backup: an HTML report already exported to the Desktop.
 
@@ -31,8 +31,8 @@ cd frontend && npm run build && cd ..     # only if the frontend changed
 > *"PyBI Studio lets a non-programmer go from a raw file to a dashboard and an honest prediction, on any tabular dataset, without code. All the analytics are in pure Python in `core/`. The React interface only displays what the Python API computes."*
 
 1. Toggle **EN → FR** (top right), then back to EN. Point out that the language changes instantly.
-2. **Retail Sales & Profit → Load Sample.** The app opens Data & Explorer on `sales.csv` (2,015 × 11).
-3. Point out:
+2. **Retail Sales & Profit → Load sample.** The Overview turns into a briefing on `sales.csv` (2,015 × 11): a health ring (99, *Ready to analyse*), the top issues worth fixing, and an analysis path whose next step is highlighted. Say: *"Before any chart, the app tells you whether the data can be trusted."*
+3. Click **Data & Explorer** and point out:
    - the detected format chips (CSV, utf-8, separator `,`);
    - **Column Profiles** and **Semantic Schema**: types are *meanings* (number, category, date, identifier), not pandas dtypes. `order_id` is an identifier, so it is never summed or charted.
 
