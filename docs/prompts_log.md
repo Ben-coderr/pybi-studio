@@ -272,3 +272,27 @@ Fill one entry per significant AI interaction. The brief asks for: the actual pr
 **Problems encountered (bugs, hallucinations):**
 **Verification (tests, manual check):**
 -->
+
+## Entry 12 — 2026-12-01/02 — NLQ, UI/UX and brand identity (Claude Opus 5.5, Claude Code)
+**Prompt (verbatim):**
+1. "go on" (continue with the remaining audit items)
+2. Two multiple-choice answers to Claude's questions: brand = "Honest analyst (Recommended)"; settings = "Yes, light/dark only (Recommended)"
+
+**Output (summary / files):**
+- `core/nlq.py`: word-based bilingual parser (accent-insensitive, fuzzy column match, "by month", "A vs B"); 13 new tests.
+- `core/quality.py`: skew-robust outlier rule (Tukey on the log scale for skewed positive columns); honest messages.
+- `frontend/src/App.tsx`: hash URLs (`#/visualize`), collapsible sidebar on phones, saved language, confirmation before reset.
+- French translation of the remaining interface strings (about 330), including chart guides.
+- Brand: `theme.tsx` tokens (paper/ink/teal), `Logo.tsx` + favicon, Inter + IBM Plex Mono, colour-blind-checked chart palette in `core/charts.py` and `PlotlyChart.tsx`; Settings reduced to light/dark (`backend/state.py` drops unknown keys).
+
+**Kept / changed / rejected — and why:**
+- The student chose the brand direction and the light/dark-only settings from the options offered.
+- Removed the 4 themes × 8 accents picker: it made every chart's colours unpredictable and was not part of the brief.
+
+**Problems encountered:**
+- A commit picked up a partially translated `App.tsx` and did not type-check; fixed in the next commit.
+- The browser check showed a stale Settings subtitle still mentioning accent colours; corrected.
+
+**Verification:**
+- `pytest -q` → 140 passed; `tsc --noEmit` clean; production build OK.
+- Light, dark, 390 px phone and French views checked in a browser.

@@ -12,7 +12,7 @@
 
 ```bash
 cd visualisation-project
-python -m pytest -q                       # expect: 125 passed
+python -m pytest -q                       # expect: 140 passed
 cd frontend && npm run build && cd ..     # only if the frontend changed
 ./run.sh                                  # http://127.0.0.1:8000
 ```

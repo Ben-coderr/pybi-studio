@@ -4,7 +4,7 @@
 **Author:** Abdenour Benkorich  
 **Project:** PyBI Studio (Self-Service Business Intelligence Web Application)  
 **AI Systems Used:** Anthropic Claude Opus 5.5 (`claude-opus-5-5` via Claude Code CLI) & Google Gemini CLI  
-**Verification Framework:** `pytest` (125 tests incl. 20 audit regression tests), TypeScript `tsc`, manual browser checks, cross-domain test suite  
+**Verification Framework:** `pytest` (140 tests incl. 22 audit regression tests), TypeScript `tsc`, manual browser checks, cross-domain test suite  
 **Application version:** 3.0 — FastAPI + React (versions 1–2 used Streamlit; see Phase 10)  
 
 ---
@@ -120,6 +120,7 @@ flowchart TD
   1. *"i want you to critisize this project from everything and make sure everything if its working critisize even the ui and ux and design + brand identity"*, followed by *"there is aa picture that has what should be exactly in this project check it too"* (the course brief photo).
   2. *"go for it"*: approval to fix the demo-breaking bugs, make chart defaults meaningful, and repair ML reporting.
   3. *"go on"*: approval to commit the work and rewrite these documents.
+  4. *"go on"*: approval to continue with the NLQ parser, the UI/UX findings (routing, phone layout, Quality advice, French) and the brand identity.
 - **Generated output (audit):** a prioritized list of findings, each verified by running code where possible.
   - Critical: XSS in the HTML report; server exposed with CORS `*` and no authentication; formula `9**9**9**9` hanging the server.
   - High: failed recipe steps reported as success; type overrides lost; wrong number parsing; misleading ML baselines and summaries.
@@ -131,7 +132,8 @@ flowchart TD
   - Re-ran the full suite: 125 passed. Ran `tsc` and a production build.
   - Re-checked the dashboard, Visualization and ML pages in a real browser.
   - Replaced the generality numbers in both reports with freshly computed ones (Section 6).
-  - UI/UX and brand-identity findings were recorded but **not yet** acted on.
+  - Brand direction chosen by the student from two proposals ("Honest analyst", tagline "data you can trust"), and the decision to keep only light/dark mode in Settings.
+  - Checked light, dark, a 390 px phone view and French in the browser after the brand refresh: 140 tests passed.
 
 ---
 
@@ -230,7 +232,7 @@ During the engineering process, several non-trivial bugs arose from library upda
 Verification was not conducted as an afterthought, but as an integral gating mechanism across every milestone:
 
 ```
-Total Test Suite: 125 passed in ~17s   (python -m pytest -q)
+Total Test Suite: 140 passed in ~21s   (python -m pytest -q)
 ├── test_loader.py (16)        ├── test_profiler.py (18)     ├── test_quality.py (6)
 ├── test_recipe.py (8)         ├── test_charts.py (5)        ├── test_dashboard.py (4)
 ├── test_ml.py (13)            ├── test_insights.py (5)      ├── test_nlq.py (5)

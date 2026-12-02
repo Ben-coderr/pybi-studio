@@ -23,7 +23,7 @@ visualisation-project/
 │   ├── filters.py              # Global cross-filters (chip multiselect, numeric/date ranges, comparison rules)
 │   ├── kpis.py                 # KPI aggregation engine (count/(rows), sum, mean, median, std, min, max, distinct)
 │   ├── dashboard.py            # .pybi.json portable dashboard spec & serialization
-│   ├── report.py               # Standalone offline HTML report generator (Light/Dark + accent theme aware)
+│   ├── report.py               # Standalone offline HTML report generator (light/dark aware, brand palette)
 │   ├── insights.py             # Automated pattern discovery (correlations, trends, Pareto, outliers, skew)
 │   └── ml.py                   # 12 supervised models, 6-model benchmark, K-Means + 2D PCA, chronological split, What-If & batch CSV
 ├── backend/                    # Modular FastAPI server
@@ -52,7 +52,7 @@ visualisation-project/
 4. **Visualization Studio (`VisualizePage`)**: Searchable builder covering **34 chart types**, Chart Guide & Importance encyclopedia, Smart Recommender (1–3 columns), Underlying Data Table + CSV export, and EN/FR Natural Language Querying (`NLQ`).
 5. **Executive Dashboard (`DashboardPage`)**: Global chip & rule cross-filters, KPI cards, chart move/duplicate/rename/unpin, `.pybi.json` save/load, and standalone HTML report export.
 6. **Auto Insights & Machine Learning (`InsightsPage`, `MLPage`)**: Automated statistical discovery, 12 supervised algorithms (`regression` & `classification`), side-by-side 6-model comparison, K-Means + 2D PCA segmentation, chronological split, What-If simulator, and batch CSV scoring.
-7. **Live Themes & Bilingual UI (`SettingsPage`)**: Instant switching between **Studio Light**, **Midnight Navy**, **Graphite Slate**, and **Obsidian Black** with 8 accent colors, custom studio branding, and full **EN/FR** toggle.
+7. **Light/Dark & Bilingual UI**: one consistent "honest analyst" identity (paper, ink and teal; Inter + IBM Plex Mono) in light or dark mode, a colour-blind-checked chart palette, and a full **EN/FR** toggle. Pages have their own URLs (`#/visualize`), and the layout works on phones.
 
 ---
 
