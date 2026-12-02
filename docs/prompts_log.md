@@ -296,3 +296,28 @@ Fill one entry per significant AI interaction. The brief asks for: the actual pr
 **Verification:**
 - `pytest -q` → 140 passed; `tsc --noEmit` clean; production build OK.
 - Light, dark, 390 px phone and French views checked in a browser.
+
+## Entry 13 — 2026-12-02 — Fresh-clone fix and Overview redesign (Claude Opus 5.5, Claude Code)
+**Prompt (verbatim):**
+1. "what now"
+2. "go on" (accepting the suggested next steps: push and merge v3, check the app runs from a fresh clone)
+3. "enhance the home screen more"
+
+**Output (summary / files):**
+- `dev.py`: `ensure_frontend()` runs `npm install` when `frontend/node_modules` is missing, and `npm run build` for `--prod` without a build. README gains a requirements/install section.
+- v3 branch pushed and merged into `main` (PR #1).
+- `frontend/src/pages/HomePage.tsx` rewritten. With no data: a "data you can trust" hero with three honesty promises (audit first, skew-aware outliers, model verdicts), upload, samples and a 7-step "How it works" (replaces the duplicated step strip + feature cards). With data: a "Can you trust this data?" card (health ring coloured by band, plain-language verdict, four sub-scores), the top 3 quality suggestions, and an analysis path that ticks finished steps from the session status and highlights the next one; the main button becomes "Continue: <next step>".
+- `frontend/src/lib/quality.ts`: health bands (85 / 65) and the French suggestion wording moved out of `QualityPage.tsx` so both pages agree; the Quality gauge now uses the brand status colours.
+- `docs/demo_rehearsal.md`: step 2 describes the new briefing; removed two stale notes (no URL routing, not built for phones).
+
+**Kept / changed / rejected — and why:**
+- Loading a sample now stays on the Overview (it used to jump to Data & Explorer) so the user sees the trust briefing first.
+- The health score was always shown in green, even when low, which contradicted the "honest analyst" idea; it is now teal / amber / red by band.
+- Rejected showing auto-insights on the home page: insight text is English-only and computing them on every visit adds about 1 s.
+
+**Problems encountered:**
+- On a fresh clone `./run.sh` crashed ("Frontend exited with code 127") because nothing installed the frontend packages; the README never said to.
+
+**Verification:**
+- Fresh clone + new venv: dev mode and `--prod` both start from zero and serve the app; `pytest -q` → 140 passed.
+- `tsc --noEmit` clean; production build OK; Overview checked in a browser: empty and loaded, light and dark, EN and FR, 390 px phone (no horizontal scroll).

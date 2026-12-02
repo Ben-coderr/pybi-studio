@@ -13,6 +13,7 @@ import type { PageId, QualityReport, QualitySuggestion, SystemStatus } from "@/t
 import { api } from "@/lib/api";
 import { translations, type Language, semTypeLabel } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { HEALTH_COLOR, healthLevel, suggestionText } from "@/lib/quality";
 import { PlotlyChart } from "@/components/charts/PlotlyChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -25,58 +26,6 @@ interface QualityPageProps {
   lang: Language;
   onRefreshStatus: () => Promise<void>;
   onNavigate: (page: PageId) => void;
-}
-
-const fmt = (v: unknown) =>
-  typeof v === "number" ? v.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) : String(v ?? "");
-const SEVERITY_FR: Record<string, string> = { high: "élevée", medium: "moyenne", low: "faible" };
-
-/** French wording for a quality suggestion; the backend only sends English text. */
-function suggestionText(s: QualitySuggestion, lang: Language): { title: string; message: string; severity: string } {
-  if (lang === "en") return { title: s.title || s.issue_type, message: s.message, severity: s.severity };
-  const k = s.kwargs || {};
-  const p = (s.action_params || {}) as Record<string, any>;
-  const col = `'${k.column ?? s.column ?? ""}'`;
-  const n = Number(k.count ?? 0);
-  const pl = n > 1 ? "s" : "";
-  let title = s.title;
-  let message = s.message;
-  switch (s.issue_type) {
-    case "duplicates":
-      title = `Supprimer ${fmt(n)} ligne${pl} en double`;
-      message = `${fmt(n)} enregistrement${pl} identique${pl} trouvé${pl} (${fmt(k.pct)} % du jeu de données).`;
-      break;
-    case "casing":
-      title = `Uniformiser la casse dans ${col}`;
-      message = `${fmt(k.extra)} variante${Number(k.extra) > 1 ? "s" : ""} ne diffèrent que par la casse ou les espaces.`;
-      break;
-    case "constant":
-      title = `Supprimer la colonne constante ${col}`;
-      message = `La colonne ${col} ne contient qu'une seule valeur.`;
-      break;
-    case "missing":
-      if (s.action_type === "drop_columns" || p.op === "drop_columns") {
-        title = `Supprimer la colonne peu remplie ${col}`;
-        message = `${fmt(k.pct)} % des valeurs de ${col} sont manquantes.`;
-      } else if (p.strategy === "median") {
-        title = `Remplacer les valeurs manquantes de ${col} par la médiane (${fmt(k.val)})`;
-        message = `${fmt(n)} valeur${pl} numérique${pl} manquante${pl} dans ${col}.`;
-      } else if (p.strategy === "mode") {
-        title = `Remplacer les valeurs manquantes de ${col} par la valeur la plus fréquente ('${k.val}')`;
-        message = `${fmt(n)} valeur${pl} manquante${pl} dans ${col}.`;
-      } else {
-        title = `Supprimer les lignes sans ${col}`;
-        message = `${fmt(n)} ligne${pl} sans valeur dans ${col}.`;
-      }
-      break;
-    case "outliers":
-      title = `Écrêter ${fmt(n)} valeur${pl} extrême${pl} dans ${col}`;
-      message =
-        `${fmt(n)} valeur${pl} hors de la plage attendue [${fmt(k.lower)} ; ${fmt(k.upper)}]. ` +
-        "Vérifiez qu'il s'agit d'erreurs avant d'écrêter : de vraies valeurs extrêmes (grosses commandes, produits haut de gamme) sont informatives.";
-      break;
-  }
-  return { title, message, severity: SEVERITY_FR[s.severity] ?? s.severity };
 }
 
 export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: QualityPageProps) {
@@ -144,7 +93,7 @@ export function QualityPage({ status, lang, onRefreshStatus, onNavigate }: Quali
   }
 
   const score = report ? Math.round(report.health_score) : 0;
-  const strokeColor = score >= 85 ? "#10b981" : score >= 65 ? "#f59e0b" : "#f43f5e";
+  const strokeColor = HEALTH_COLOR[healthLevel(score)];
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (Math.min(100, Math.max(0, score)) / 100) * circumference;
