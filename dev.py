@@ -16,6 +16,16 @@ DIST_INDEX = FRONTEND_DIR / "dist" / "index.html"
 HOST = "127.0.0.1"
 
 
+def ensure_frontend(need_build: bool) -> None:
+    """On a fresh clone, install the frontend packages (and build them if needed)."""
+    if not (FRONTEND_DIR / "node_modules").exists():
+        print("First run: installing frontend packages (npm install)...")
+        subprocess.run(["npm", "install"], cwd=str(FRONTEND_DIR), check=True)
+    if need_build and not DIST_INDEX.exists():
+        print("Building the frontend (npm run build)...")
+        subprocess.run(["npm", "run", "build"], cwd=str(FRONTEND_DIR), check=True)
+
+
 def run_prod(port: int) -> None:
     print("=" * 60)
     print("  PyBI Studio 3.0 — Single-Port Production Server")
@@ -89,8 +99,11 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.prod or (DIST_INDEX.exists() and not (FRONTEND_DIR / "node_modules").exists()):
+        if not DIST_INDEX.exists():
+            ensure_frontend(need_build=True)
         run_prod(args.port)
     else:
+        ensure_frontend(need_build=False)
         run_dev(args.port)
 
 

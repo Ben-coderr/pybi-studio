@@ -33,7 +33,7 @@ visualisation-project/
 │   └── routers/                # Domain API routers (data, quality, recipe, charts, dashboard, insights, ml, settings)
 ├── frontend/                   # React + TypeScript + Vite + Tailwind CSS workspace
 │   └── src/
-│       ├── lib/                # Typed API client, EN/FR i18n dictionary, Live 4-Theme + 8-Accent provider
+│       ├── lib/                # Typed API client, EN/FR i18n dictionary, light/dark theme provider
 │       ├── components/         # Layout shell (Sidebar, Header), theme-aware Plotly wrapper, UI primitives
 │       └── pages/              # Overview, Data & Explorer, Quality, Prepare, Visualize (34), Dashboard, Insights, ML, Settings
 ├── sample_data/                # Ready-to-test datasets (sales.csv, sensors.csv, students.csv)
@@ -58,7 +58,19 @@ visualisation-project/
 
 ## Quick Start
 
-### 1. Run via script (builds frontend if needed and serves unified app on port `8000`)
+### 0. Requirements & install (once)
+
+You need **Python 3.10+** and **Node.js 18+** (with `npm`).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+The frontend packages (`npm install`) are installed automatically on the first run; you can also run `cd frontend && npm install` yourself.
+
+### 1. Run via script (installs frontend packages if missing, then starts the app)
 
 ```bash
 ./run.sh
