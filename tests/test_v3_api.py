@@ -193,9 +193,12 @@ def test_ml_compare_cluster_chronological_and_batch():
 
 def test_settings_persistence():
     orig = client.get("/api/settings").json()
-    updated = {**orig, "mode": "midnight", "accent": "Cyan"}
-    save = client.post("/api/settings", json=updated)
+    save = client.post("/api/settings", json={**orig, "mode": "dark", "accent": "Cyan"})
     assert save.status_code == 200
-    assert client.get("/api/settings").json()["mode"] == "midnight"
+    stored = client.get("/api/settings").json()
+    assert stored["mode"] == "dark"
+    assert "accent" not in stored  # brand colours are fixed; unknown keys are dropped
+    # A legacy theme name from an old settings file maps to dark mode
+    assert client.post("/api/settings", json={**orig, "mode": "midnight"}).json()["settings"]["mode"] == "dark"
     # Restore original settings
     client.post("/api/settings", json=orig)

@@ -3,79 +3,39 @@ import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import type { AppSettings } from "@/types/api";
 import { api } from "./api";
 
-export type ThemeMode = "light" | "midnight" | "slate" | "black";
+export type ThemeMode = "light" | "dark";
 
-export const ACCENT_COLORS: Record<string, string> = {
-  Indigo: "#6366f1",
-  Cyan: "#06b6d4",
-  Emerald: "#10b981",
-  Amber: "#f59e0b",
-  Rose: "#f43f5e",
-  Violet: "#8b5cf6",
-  Orange: "#f97316",
-  Teal: "#14b8a6",
-};
-
-const THEME_PALETTES: Record<
-  ThemeMode,
-  {
-    isDark: boolean;
-    bg: string;
-    side: string;
-    card: string;
-    card2: string;
-    line: string;
-    text: string;
-    muted: string;
-  }
-> = {
+/**
+ * Brand tokens ("honest analyst"): paper & ink surfaces, one teal signal colour
+ * for trustworthy results, amber/red reserved for warnings and stops.
+ * Chart colours are a fixed, colour-blind-checked order (see core/charts.py PALETTE);
+ * dark mode uses re-stepped versions of the same hues, not a different palette.
+ */
+const THEMES = {
   light: {
-    isDark: false,
-    bg: "#f8fafc",
-    side: "#ffffff",
-    card: "#ffffff",
-    card2: "#f1f5f9",
-    line: "#e2e8f0",
-    text: "#0f172a",
-    muted: "#64748b",
+    bg: "#f7f5f0", side: "#fbfaf6", card: "#fffdf9", card2: "#f1eee7", line: "#e4dfd5",
+    text: "#1c2430", muted: "#5b6573",
+    ink: "#1c2430", signal: "#0f766e", warn: "#b45309", stop: "#b91c1c",
+    chart: ["#0a8f80", "#3563c9", "#a8457e", "#9a7b0a", "#6d5bd0", "#4f7d2c"],
   },
-  midnight: {
-    isDark: true,
-    bg: "#090e1b",
-    side: "#0c1424",
-    card: "#131e31",
-    card2: "#18243a",
-    line: "#25334a",
-    text: "#edf3ff",
-    muted: "#9aa8bf",
+  dark: {
+    bg: "#12171e", side: "#151b23", card: "#1b222c", card2: "#222b37", line: "#2b3440",
+    text: "#e8e6e1", muted: "#9aa3ae",
+    ink: "#e8e6e1", signal: "#2bb3a1", warn: "#e3a03f", stop: "#ef6b6b",
+    chart: ["#2bb3a1", "#6b93e8", "#d57aa9", "#b8952e", "#9a8cf0", "#7fae55"],
   },
-  slate: {
-    isDark: true,
-    bg: "#11161f",
-    side: "#0d1117",
-    card: "#18202c",
-    card2: "#202a3a",
-    line: "#2d394b",
-    text: "#f1f5f9",
-    muted: "#94a3b8",
-  },
-  black: {
-    isDark: true,
-    bg: "#000000",
-    side: "#050507",
-    card: "#0d0d11",
-    card2: "#16161d",
-    line: "#262630",
-    text: "#fafafa",
-    muted: "#a1a1aa",
-  },
-};
+} as const;
+
+export const CHART_PALETTE_LIGHT = THEMES.light.chart;
+export const CHART_PALETTE_DARK = THEMES.dark.chart;
+
+/** Older saved settings used four theme names; anything that isn't "light" is dark. */
+function normalizeMode(mode: unknown): ThemeMode {
+  return mode === "light" || mode === undefined || mode === null ? "light" : "dark";
+}
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   mode: "light",
-  accent: "Indigo",
-  brandName: "PyBI Studio",
-  brandTagline: "BI · ML Analytics",
   previewRows: 25,
   decimals: 2,
   defaultSeed: 42,
@@ -91,7 +51,10 @@ interface ToastItem {
 interface ThemeContextValue {
   settings: AppSettings;
   isDark: boolean;
+  /** First chart colour for the current mode (single-series charts). */
   accentHex: string;
+  /** Fixed categorical chart colours for the current mode. */
+  chartPalette: readonly string[];
   updateSettings: (partial: Partial<AppSettings>, persist?: boolean) => Promise<void>;
   resetSettings: () => Promise<void>;
   notify: (message: string, kind?: "success" | "error" | "info") => void;
@@ -100,29 +63,38 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function applyCssVariables(settings: AppSettings) {
-  const mode = THEME_PALETTES[settings.mode] ? settings.mode : "light";
-  const p = THEME_PALETTES[mode];
-  const accentHex = ACCENT_COLORS[settings.accent] || ACCENT_COLORS.Indigo;
-
+  const mode = normalizeMode(settings.mode);
+  const p = THEMES[mode];
   const root = document.documentElement;
-  root.classList.toggle("dark", p.isDark);
-  root.style.setProperty("--surface-bg", p.bg);
-  root.style.setProperty("--surface-side", p.side);
-  root.style.setProperty("--surface-card", p.card);
-  root.style.setProperty("--surface-card-2", p.card2);
-  root.style.setProperty("--surface-line", p.line);
-  root.style.setProperty("--text-main", p.text);
-  root.style.setProperty("--text-muted", p.muted);
-  root.style.setProperty("--brand-accent", accentHex);
-  root.style.setProperty("--brand-accent-soft", `${accentHex}20`);
-  document.title = `${settings.brandName} — ${settings.brandTagline}`;
+  root.classList.toggle("dark", mode === "dark");
+  const vars: Record<string, string> = {
+    "--surface-bg": p.bg,
+    "--surface-side": p.side,
+    "--surface-card": p.card,
+    "--surface-card-2": p.card2,
+    "--surface-line": p.line,
+    "--text-main": p.text,
+    "--text-muted": p.muted,
+    "--brand-ink": p.ink,
+    "--brand-signal": p.signal,
+    "--brand-accent": p.signal,
+    "--brand-accent-soft": `${p.signal}1f`,
+    "--status-ok": p.signal,
+    "--status-warn": p.warn,
+    "--status-stop": p.stop,
+  };
+  Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  document.title = "PyBI Studio — data you can trust";
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(() => {
     try {
       const local = localStorage.getItem("pybi_settings_v3");
-      if (local) return { ...DEFAULT_APP_SETTINGS, ...JSON.parse(local) };
+      if (local) {
+        const parsed = { ...DEFAULT_APP_SETTINGS, ...JSON.parse(local) };
+        return { ...parsed, mode: normalizeMode(parsed.mode) };
+      }
     } catch {
       // ignore localStorage failure
     }
@@ -140,7 +112,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       .getSettings()
       .then((serverSettings) => {
         if (serverSettings) {
-          const merged = { ...DEFAULT_APP_SETTINGS, ...serverSettings };
+          const merged = { ...DEFAULT_APP_SETTINGS, ...serverSettings, mode: normalizeMode(serverSettings.mode) };
           setSettings(merged);
           localStorage.setItem("pybi_settings_v3", JSON.stringify(merged));
         }
@@ -180,11 +152,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }, 3400);
   }, []);
 
-  const isDark = THEME_PALETTES[settings.mode]?.isDark ?? false;
-  const accentHex = ACCENT_COLORS[settings.accent] || ACCENT_COLORS.Indigo;
+  const isDark = normalizeMode(settings.mode) === "dark";
+  const chartPalette = isDark ? CHART_PALETTE_DARK : CHART_PALETTE_LIGHT;
+  const accentHex = chartPalette[0];
 
   return (
-    <ThemeContext.Provider value={{ settings, isDark, accentHex, updateSettings, resetSettings, notify }}>
+    <ThemeContext.Provider value={{ settings, isDark, accentHex, chartPalette, updateSettings, resetSettings, notify }}>
       {children}
 
       {/* Global Toast Container */}
@@ -197,16 +170,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
               backgroundColor: "var(--surface-card)",
               borderColor:
                 toast.kind === "error"
-                  ? "#f43f5e"
+                  ? "var(--status-stop)"
                   : toast.kind === "info"
-                  ? "var(--brand-accent)"
-                  : "#10b981",
+                  ? "var(--surface-line)"
+                  : "var(--status-ok)",
               color: "var(--text-main)",
             }}
           >
-            {toast.kind === "success" && <CheckCircle2 className="h-4 w-4 text-emerald-500 flex-shrink-0" />}
-            {toast.kind === "error" && <AlertTriangle className="h-4 w-4 text-rose-500 flex-shrink-0" />}
-            {toast.kind === "info" && <Info className="h-4 w-4 flex-shrink-0" style={{ color: "var(--brand-accent)" }} />}
+            {toast.kind === "success" && <CheckCircle2 className="h-4 w-4 flex-shrink-0" style={{ color: "var(--status-ok)" }} />}
+            {toast.kind === "error" && <AlertTriangle className="h-4 w-4 flex-shrink-0" style={{ color: "var(--status-stop)" }} />}
+            {toast.kind === "info" && <Info className="h-4 w-4 flex-shrink-0" style={{ color: "var(--text-muted)" }} />}
             <span className="flex-1 leading-snug">{toast.message}</span>
             <button
               onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}

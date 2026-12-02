@@ -26,10 +26,7 @@ export interface SystemStatus {
 }
 
 export interface AppSettings {
-  mode: "light" | "midnight" | "slate" | "black";
-  accent: string;
-  brandName: string;
-  brandTagline: string;
+  mode: "light" | "dark";
   previewRows: number;
   decimals: number;
   defaultSeed: number;

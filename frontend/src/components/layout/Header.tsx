@@ -32,25 +32,25 @@ export function Header({
   onResetSession,
   onToggleCleaned,
 }: HeaderProps) {
-  const { settings, isDark, accentHex, updateSettings } = useTheme();
+  const { isDark, updateSettings } = useTheme();
   const t = translations[lang];
   const [confirmReset, setConfirmReset] = useState(false);
 
   const pageLabel = t.nav[currentPage] || currentPage;
 
   const handleQuickThemeToggle = () => {
-    updateSettings({ mode: isDark ? "light" : "midnight" });
+    updateSettings({ mode: isDark ? "light" : "dark" });
   };
 
-  const reportUrl = `/api/dashboard/export/html?dark=${isDark}&accent=${encodeURIComponent(
-    accentHex
-  )}&title=${encodeURIComponent((status?.dataset_name || settings.brandName || "PyBI Studio") + (lang === "en" ? " Report" : " – Rapport"))}`;
+  const reportUrl = `/api/dashboard/export/html?dark=${isDark}&title=${encodeURIComponent(
+    (status?.dataset_name || "PyBI Studio") + (lang === "en" ? " Report" : " – Rapport")
+  )}`;
 
   return (
     <header
       className="sticky top-0 z-20 flex h-14 items-center justify-between border-b px-5 backdrop-blur-md"
       style={{
-        backgroundColor: isDark ? "rgba(9, 14, 27, 0.82)" : "rgba(255, 255, 255, 0.86)",
+        backgroundColor: isDark ? "rgba(18, 23, 30, 0.85)" : "rgba(247, 245, 240, 0.88)",
         borderColor: "var(--surface-line)",
       }}
     >
@@ -120,7 +120,7 @@ export function Header({
           }
           className="h-8 w-8 p-0"
         >
-          {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
+          {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
         </Button>
 
         <Button

@@ -11,12 +11,12 @@ import {
   SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
-  Hexagon,
 } from "lucide-react";
 import type { PageId, SystemStatus } from "@/types/api";
 import { useTheme } from "@/lib/theme";
 import { translations, type Language } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { LogoMark, Wordmark } from "@/components/brand/Logo";
 
 interface SidebarProps {
   currentPage: PageId;
@@ -115,22 +115,8 @@ export function Sidebar({
           onClick={() => onNavigate("home")}
           className="flex items-center gap-2.5 overflow-hidden text-left"
         >
-          <div
-            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg shadow-sm"
-            style={{ backgroundColor: "var(--brand-accent)", color: "#ffffff" }}
-          >
-            <Hexagon className="h-4 w-4" />
-          </div>
-          {!collapsed && (
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold tracking-tight" style={{ color: "var(--text-main)" }}>
-                {settings.brandName || "PyBI Studio"}
-              </div>
-              <div className="truncate text-[10px] font-medium" style={{ color: "var(--text-muted)" }}>
-                {settings.brandTagline || "v3.0 Analytics"}
-              </div>
-            </div>
-          )}
+          <LogoMark size={30} className="flex-shrink-0" />
+          {!collapsed && <Wordmark tagline={lang === "en" ? "data you can trust" : "des données fiables"} />}
         </button>
 
         <button

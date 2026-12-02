@@ -1,8 +1,8 @@
 import React from "react";
-import { Palette, Sparkles, Sliders, RotateCcw, Check } from "lucide-react";
+import { Palette, Sliders, RotateCcw, Check } from "lucide-react";
 import type { SystemStatus } from "@/types/api";
 import { translations, type Language } from "@/lib/i18n";
-import { ACCENT_COLORS, useTheme, type ThemeMode } from "@/lib/theme";
+import { useTheme, type ThemeMode } from "@/lib/theme";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -14,18 +14,9 @@ interface SettingsPageProps {
   onResetSession: () => Promise<void>;
 }
 
-const THEME_CARDS: Array<{
-  id: ThemeMode;
-  label: string;
-  desc: string;
-  bg: string;
-  card: string;
-  text: string;
-}> = [
-  { id: "light", label: "Studio Light", desc: "Crisp daylight white", bg: "#f8fafc", card: "#ffffff", text: "#0f172a" },
-  { id: "midnight", label: "Midnight Navy", desc: "Deep analytical navy", bg: "#090e1b", card: "#131e31", text: "#edf3ff" },
-  { id: "slate", label: "Graphite Slate", desc: "Balanced cool gray", bg: "#11161f", card: "#18202c", text: "#f1f5f9" },
-  { id: "black", label: "Obsidian Black", desc: "High-contrast OLED", bg: "#000000", card: "#0d0d11", text: "#fafafa" },
+const MODE_CARDS: Array<{ id: ThemeMode; bg: string; card: string; ink: string; signal: string }> = [
+  { id: "light", bg: "#f7f5f0", card: "#fffdf9", ink: "#1c2430", signal: "#0f766e" },
+  { id: "dark", bg: "#12171e", card: "#1b222c", ink: "#e8e6e1", signal: "#2bb3a1" },
 ];
 
 export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps) {
@@ -56,7 +47,7 @@ export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps
             size="sm"
             onClick={handleSave}
             className="gap-1.5"
-            style={{ backgroundColor: "var(--brand-accent)", color: "#ffffff" }}
+            style={{ backgroundColor: "var(--brand-signal)", color: "#ffffff" }}
           >
             <Check className="h-3.5 w-3.5" />
             {t.common.save}
@@ -64,115 +55,56 @@ export function SettingsPage({ status, lang, onResetSession }: SettingsPageProps
         </div>
       </div>
 
-      {/* Theme Mode Picker */}
+      {/* Appearance: the brand has fixed colours; only light/dark is a preference */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Palette className="h-4 w-4" style={{ color: "var(--brand-accent)" }} />
-            {lang === "en" ? "Studio Appearance Theme" : "Thème Visuel"}
+            <Palette className="h-4 w-4" style={{ color: "var(--brand-signal)" }} />
+            {lang === "en" ? "Appearance" : "Apparence"}
           </CardTitle>
           <CardDescription>
             {lang === "en"
-              ? "Applied instantly across all cards, sidebars, tables, and Plotly visualizations."
-              : "Appliqué en direct à l'interface et aux graphiques Plotly."}
+              ? "Light or dark. Chart colours stay the same hues in both, re-stepped for readability."
+              : "Clair ou sombre. Les graphiques gardent les mêmes teintes, ajustées pour rester lisibles."}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {THEME_CARDS.map((card) => {
+        <CardContent>
+          <div className="grid max-w-md grid-cols-2 gap-3">
+            {MODE_CARDS.map((card) => {
               const selected = settings.mode === card.id;
               return (
                 <button
                   key={card.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => updateSettings({ mode: card.id })}
                   className="rounded-xl border p-3 text-left transition-all"
                   style={{
                     backgroundColor: card.bg,
-                    borderColor: selected ? "var(--brand-accent)" : "var(--surface-line)",
-                    boxShadow: selected ? "0 0 0 2px var(--brand-accent)" : undefined,
-                    color: card.text,
+                    borderColor: selected ? "var(--brand-signal)" : "var(--surface-line)",
+                    boxShadow: selected ? "0 0 0 2px var(--brand-signal)" : undefined,
+                    color: card.ink,
                   }}
                 >
                   <div className="mb-2.5 flex items-center justify-between">
-                    <div className="h-6 w-12 rounded border border-white/10" style={{ backgroundColor: card.card }} />
-                    {selected && (
-                      <span
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-white"
-                        style={{ backgroundColor: "var(--brand-accent)" }}
-                      >
-                        <Check className="h-3 w-3" />
-                      </span>
-                    )}
+                    <div className="flex h-6 w-14 items-end gap-1 rounded border px-1.5 pb-1" style={{ backgroundColor: card.card, borderColor: "rgba(127,127,127,0.2)" }}>
+                      <span className="h-2 w-1.5 rounded-sm" style={{ backgroundColor: card.ink }} />
+                      <span className="h-3.5 w-1.5 rounded-sm" style={{ backgroundColor: card.ink }} />
+                      <span className="h-3 w-1.5 rounded-sm" style={{ backgroundColor: card.signal }} />
+                    </div>
+                    {selected && <Check className="h-4 w-4" style={{ color: card.signal }} />}
                   </div>
-                  <div className="text-xs font-semibold">{t.settings.themes[card.id]?.label ?? card.label}</div>
-                  <div className="text-[10px] opacity-70">{t.settings.themes[card.id]?.desc ?? card.desc}</div>
+                  <div className="text-xs font-semibold">
+                    {card.id === "light" ? (lang === "en" ? "Light" : "Clair") : lang === "en" ? "Dark" : "Sombre"}
+                  </div>
                 </button>
               );
             })}
           </div>
-
-          {/* 8-Color Accent Swatches */}
-          <div>
-            <div className="mb-2 text-xs font-semibold">
-              {lang === "en" ? "Primary Accent Color" : "Couleur d'Accentuation"}
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              {Object.entries(ACCENT_COLORS).map(([name, hex]) => {
-                const active = settings.accent === name;
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => updateSettings({ accent: name })}
-                    className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all"
-                    style={{
-                      borderColor: active ? hex : "var(--surface-line)",
-                      backgroundColor: active ? `${hex}1f` : "var(--surface-card-2)",
-                    }}
-                  >
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: hex }} />
-                    <span>{t.settings.accents[name] ?? name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </CardContent>
       </Card>
 
-      {/* Branding & Analytics Defaults */}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4" style={{ color: "var(--brand-accent)" }} />
-              {lang === "en" ? "Workspace Branding" : "Identité du Studio"}
-            </CardTitle>
-            <CardDescription>
-              {lang === "en"
-                ? "Customize the brand title shown in the sidebar and HTML reports."
-                : "Personnalisez le nom affiché dans la barre latérale et les rapports."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium">{lang === "en" ? "Studio Name" : "Nom"}</label>
-              <Input
-                value={settings.brandName}
-                onChange={(e) => updateSettings({ brandName: e.target.value }, false)}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">{lang === "en" ? "Tagline" : "Sous-titre"}</label>
-              <Input
-                value={settings.brandTagline}
-                onChange={(e) => updateSettings({ brandTagline: e.target.value }, false)}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
+      <div>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">

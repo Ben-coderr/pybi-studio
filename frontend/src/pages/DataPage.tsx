@@ -46,10 +46,10 @@ interface DataPageProps {
 }
 
 const SEM_TYPE_BADGE: Record<string, string> = {
-  numeric: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
+  numeric: "bg-teal-600/10 text-teal-700 dark:text-teal-300 border-teal-600/20",
   categorical: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
   datetime: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  boolean: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
+  boolean: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20",
   id: "bg-zinc-500/10 text-zinc-500 border-zinc-500/20",
   text: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
 };

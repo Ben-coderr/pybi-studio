@@ -238,14 +238,7 @@ export const translations = {
     },
     settings: {
       title: "Workspace Settings",
-      subtitle: "Customize visual theme, accent color, branding, defaults, and session state.",
-      themes: {
-        light: { label: "Studio Light", desc: "Crisp daylight white" },
-        midnight: { label: "Midnight Navy", desc: "Deep analytical navy" },
-        slate: { label: "Graphite Slate", desc: "Balanced cool gray" },
-        black: { label: "Obsidian Black", desc: "High-contrast OLED" },
-      } as Record<string, { label: string; desc: string }>,
-      accents: {} as Record<string, string>,
+      subtitle: "Light or dark mode, display defaults, ML defaults and session state.",
     },
     shared: {
       none: "(None)",
@@ -516,14 +509,7 @@ export const translations = {
     },
     settings: {
       title: "Paramètres de l'Espace",
-      subtitle: "Personnalisez le thème, la couleur d'accent, la marque, les valeurs par défaut et la session.",
-      themes: {
-        light: { label: "Studio Clair", desc: "Blanc lumineux et net" },
-        midnight: { label: "Bleu Nuit", desc: "Bleu marine profond" },
-        slate: { label: "Ardoise Graphite", desc: "Gris froid équilibré" },
-        black: { label: "Noir Obsidienne", desc: "Contraste élevé OLED" },
-      } as Record<string, { label: string; desc: string }>,
-      accents: { Emerald: "Émeraude", Amber: "Ambre", Teal: "Sarcelle" } as Record<string, string>,
+      subtitle: "Mode clair ou sombre, affichage, paramètres ML par défaut et session.",
     },
     shared: {
       none: "(Aucune)",

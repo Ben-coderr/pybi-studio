@@ -44,6 +44,14 @@ if assets_dir.exists():
     app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
 
 
+@app.get("/favicon.svg", include_in_schema=False)
+def serve_favicon():
+    icon = FRONTEND_DIST / "favicon.svg"
+    if icon.exists():
+        return FileResponse(str(icon), media_type="image/svg+xml")
+    return FileResponse(str(ROOT_DIR / "frontend" / "public" / "favicon.svg"), media_type="image/svg+xml")
+
+
 @app.get("/", include_in_schema=False)
 def serve_frontend_root():
     index_file = FRONTEND_DIST / "index.html"

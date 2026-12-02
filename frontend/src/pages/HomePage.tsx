@@ -95,8 +95,8 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
       rows: lang === "en" ? "2,015 rows" : "2 015 lignes",
       domain: lang === "en" ? "Business / BI" : "Commerce / BI",
       icon: ShoppingBag,
-      color: "text-indigo-500",
-      bg: "bg-indigo-500/10",
+      color: "text-teal-700 dark:text-teal-300",
+      bg: "bg-teal-600/10",
     },
     {
       id: "sensors",
@@ -108,8 +108,8 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
       rows: lang === "en" ? "5,760 rows" : "5 760 lignes",
       domain: lang === "en" ? "Engineering / IoT" : "Ingénierie / IoT",
       icon: Cpu,
-      color: "text-cyan-500",
-      bg: "bg-cyan-500/10",
+      color: "text-blue-700 dark:text-blue-300",
+      bg: "bg-blue-600/10",
     },
     {
       id: "students",
@@ -121,8 +121,8 @@ export function HomePage({ status, lang, onRefreshStatus, onNavigate }: HomePage
       rows: lang === "en" ? "1,000 rows" : "1 000 lignes",
       domain: lang === "en" ? "Education / ML" : "Éducation / ML",
       icon: GraduationCap,
-      color: "text-emerald-500",
-      bg: "bg-emerald-500/10",
+      color: "text-amber-700 dark:text-amber-300",
+      bg: "bg-amber-600/10",
     },
   ];
 

@@ -22,19 +22,25 @@
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-    --radius: 0.6rem;
+    --ring: 175 77% 26%;
+    --radius: 0.5rem;
 
     /* Hybrid PyBI Studio 3.0 live theme variables */
-    --surface-bg: #f8fafc;
-    --surface-side: #ffffff;
-    --surface-card: #ffffff;
-    --surface-card-2: #f1f5f9;
-    --surface-line: #e2e8f0;
-    --text-main: #0f172a;
-    --text-muted: #64748b;
-    --brand-accent: #6366f1;
-    --brand-accent-soft: rgba(99, 102, 241, 0.12);
+    /* Brand defaults (theme.tsx overwrites these at runtime for light/dark) */
+    --surface-bg: #f7f5f0;
+    --surface-side: #fbfaf6;
+    --surface-card: #fffdf9;
+    --surface-card-2: #f1eee7;
+    --surface-line: #e4dfd5;
+    --text-main: #1c2430;
+    --text-muted: #5b6573;
+    --brand-ink: #1c2430;
+    --brand-signal: #0f766e;
+    --brand-accent: #0f766e;
+    --brand-accent-soft: rgba(15, 118, 110, 0.12);
+    --status-ok: #0f766e;
+    --status-warn: #b45309;
+    --status-stop: #b91c1c;
   }
 
   .dark {
@@ -54,7 +60,7 @@
     --accent-foreground: 214 32% 95%;
     --border: 217 33% 20%;
     --input: 217 33% 20%;
-    --ring: 224 76% 68%;
+    --ring: 172 61% 43%;
   }
 
   * {
@@ -63,6 +69,7 @@
 
   body {
     background-color: var(--surface-bg);
+    font-variant-numeric: tabular-nums;
     color: var(--text-main);
     font-feature-settings: "rlig" 1, "calt" 1;
     transition: background-color 0.2s ease, color 0.2s ease;

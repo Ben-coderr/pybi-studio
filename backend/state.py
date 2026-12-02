@@ -21,10 +21,7 @@ SAMPLE_DIR = ROOT_DIR / "sample_data"
 SETTINGS_FILE = ROOT_DIR / ".pybi_settings.json"
 
 DEFAULT_SETTINGS: dict[str, Any] = {
-    "mode": "light",
-    "accent": "Indigo",
-    "brandName": "PyBI Studio",
-    "brandTagline": "BI · ML Analytics",
+    "mode": "light",  # "light" | "dark" — the only visual setting since the brand refresh
     "previewRows": 25,
     "decimals": 2,
     "defaultSeed": 42,
@@ -175,17 +172,24 @@ class AppSession:
         self.ml_result = None
         self.invalidate_cache()
 
+    @staticmethod
+    def _clean_settings(data: dict[str, Any]) -> dict[str, Any]:
+        """Keep known keys only; old theme names (midnight, ocean...) become "dark"."""
+        merged = {**DEFAULT_SETTINGS, **{k: v for k, v in data.items() if k in DEFAULT_SETTINGS}}
+        if merged["mode"] not in ("light", "dark"):
+            merged["mode"] = "dark"
+        return merged
+
     def load_settings(self) -> dict[str, Any]:
         try:
             if SETTINGS_FILE.exists():
-                data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-                return {**DEFAULT_SETTINGS, **data}
+                return self._clean_settings(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
         except Exception:
             pass
         return dict(DEFAULT_SETTINGS)
 
     def save_settings(self, settings: dict[str, Any]) -> dict[str, Any]:
-        merged = {**DEFAULT_SETTINGS, **settings}
+        merged = self._clean_settings(settings)
         try:
             SETTINGS_FILE.write_text(json.dumps(merged, indent=2), encoding="utf-8")
         except Exception:
