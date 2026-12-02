@@ -45,7 +45,7 @@ Rather than issuing broad prompts such as *"create a Power BI clone in Python"*,
 
 ## 3. Chronological Interaction Synthesis (Milestone Log)
 
-The development followed an 18-day planned lifecycle, summarized across eleven interaction phases (Phases 1–9 are logged in [`docs/prompts_log.md`](prompts_log.md)).
+The development followed an 18-day planned lifecycle, summarized across twelve interaction phases (Phases 1–9 are logged in [`docs/prompts_log.md`](prompts_log.md)).
 
 ```mermaid
 flowchart TD
@@ -59,6 +59,7 @@ flowchart TD
     E8 --> E9["Phase 9: Days 13-18 NLQ, Generality & Docs"]
     E9 --> E10["Phase 10: v3 pivot to FastAPI + React"]
     E10 --> E11["Phase 11: Critical audit & corrections"]
+    E11 --> E12["Phase 12: Fresh-clone fix, Overview & README"]
 ```
 
 ### Phase 1: Problem Ingestion & Master Planning (Entry 1)
@@ -134,6 +135,24 @@ flowchart TD
   - Replaced the generality numbers in both reports with freshly computed ones (Section 6).
   - Brand direction chosen by the student from two proposals ("Honest analyst", tagline "data you can trust"), and the decision to keep only light/dark mode in Settings.
   - Checked light, dark, a 390 px phone view and French in the browser after the brand refresh: 140 tests passed.
+
+### Phase 12: Fresh-Clone Fix, Overview Redesign and README (2026-12-02, Entries 13–14)
+- **Tool:** Claude Opus 5.5 via Claude Code.
+- **Actual prompts (verbatim):**
+  1. *"what now"*, then *"go on"*: approval of the suggested next steps (push and merge v3, check that the app runs from a fresh clone).
+  2. *"enhance the home screen more"*
+  3. *"commit and push it"* / *"yes"*: open and merge PR #2 (the student ran the merge command).
+  4. *"enhance the repo more with professional readme with the logo and drawings or pictures"*
+- **Generated output:**
+  - `dev.py`: `ensure_frontend()` installs the frontend packages when they are missing and builds them for `--prod`. The README gained install steps.
+  - `HomePage.tsx` rewritten. Without data, it shows a "data you can trust" hero, upload, samples and a 7-step guide. With data, it shows a "Can you trust this data?" briefing (health ring, verdict, sub-scores, top 3 suggestions) and an analysis path that marks finished steps and points to the next one.
+  - `frontend/src/lib/quality.ts`: health bands (85 / 65) shared by the Overview and Quality pages.
+  - `README.md` rewritten with a logo banner, real screenshots of the app, two Mermaid diagrams (workflow and architecture), the generality table and the known limitations.
+- **Human Decision / Verification:**
+  - The health score had always been drawn in green, even when it was low. It now uses teal, amber or red depending on its band, so the colour matches the "honest analyst" brand.
+  - Auto-insights were rejected for the home page: their text is English-only, and computing them on every visit adds about 1 s.
+  - Every number in the README was checked against the code or the technical report. Two wrong first-draft claims were corrected: the LLM replaces the offline NLQ parser when a key is set (it is not a fallback), and the list of problems the sample generator injects.
+  - Tested from a fresh clone in a new virtual environment: dev mode and `--prod` both start. 140 tests passed, `tsc` clean, production build OK. The Overview was checked empty and loaded, in light and dark, in EN and FR, and at 390 px.
 
 ---
 
@@ -224,6 +243,11 @@ During the engineering process, several non-trivial bugs arose from library upda
 ### Bug 14: Misleading ML Evaluation (Phase 11)
 - **Symptom:** On a target with 4% positives, 14 of 30 random seeds produced a test set with no positives at all, and the summary said the model "beats" a baseline it only tied.
 - **Resolution:** Stratified splits, real baseline metrics, macro-F1 ranking, a verdict banner, an honest "importance unavailable" message, and what-if inputs converted to the training data types.
+
+### Bug 15: App Failed to Start From a Fresh Clone (Phase 12)
+- **Symptom:** On a fresh clone, `./run.sh` stopped with "Frontend exited with code 127".
+- **Root Cause:** Nothing installed the frontend's npm packages, and the README never told the user to.
+- **Resolution:** `dev.py` now runs `npm install` when `frontend/node_modules` is missing, and `npm run build` when `--prod` has no build. Verified from a fresh clone.
 
 ---
 
