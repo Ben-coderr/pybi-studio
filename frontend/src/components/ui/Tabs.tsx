@@ -45,7 +45,7 @@ export function TabsList({ className, ...props }: React.HTMLAttributes<HTMLDivEl
   return (
     <div
       className={cn(
-        "inline-flex h-9 items-center justify-center rounded-lg bg-zinc-100 p-1 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400",
+        "inline-flex min-h-9 flex-wrap items-center justify-start gap-1 rounded-lg bg-[var(--surface-card-2)] p-1 text-[var(--text-muted)]",
         className
       )}
       {...props}
@@ -68,10 +68,10 @@ export function TabsTrigger({ value, className, children, ...props }: TabsTrigge
       type="button"
       onClick={() => ctx.onValueChange(value)}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium ring-offset-white transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
         isSelected
-          ? "bg-white text-zinc-950 shadow dark:bg-zinc-950 dark:text-zinc-50"
-          : "hover:text-zinc-900 dark:hover:text-zinc-100",
+          ? "bg-[var(--surface-card)] text-[var(--text-main)] shadow-sm"
+          : "hover:text-[var(--text-main)]",
         className
       )}
       {...props}

@@ -1,25 +1,62 @@
-"""The FR/EN toggle must never show a missing translation."""
+"""Verify EN/FR translation parity in frontend/src/lib/i18n.ts."""
+from pathlib import Path
 import re
 
-from i18n import SUPPORTED_LANGS, load_catalog, translate
+
+def _extract_lang_keys(ts_text: str, lang: str) -> set[str]:
+    """Extract all nested dotted keys under `<lang>: { ... }` from i18n.ts."""
+    lines = ts_text.splitlines()
+    start_idx = None
+    for idx, line in enumerate(lines):
+        if re.match(rf"^\s*{lang}:\s*\{{", line):
+            start_idx = idx
+            break
+    assert start_idx is not None, f"Missing language block '{lang}' in i18n.ts"
+
+    keys: set[str] = set()
+    stack: list[str] = []
+    depth = 0
+
+    for line in lines[start_idx:]:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("//"):
+            continue
+
+        # Capture object opening keys like `nav: {` (excluding root `en: {` or `fr: {`)
+        obj_match = re.match(r"^([A-Za-z0-9_]+):\s*\{$", stripped)
+        if obj_match:
+            key = obj_match.group(1)
+            if depth > 0:
+                stack.append(key)
+            depth += 1
+            continue
+
+        # Capture leaf key: string value on same line or next line
+        leaf_match = re.match(r"^([A-Za-z0-9_]+):\s*(?:\".*\"|$)", stripped)
+        if leaf_match and depth >= 2:
+            keys.add(".".join([*stack, leaf_match.group(1)]))
+
+        opens = stripped.count("{")
+        closes = stripped.count("}")
+        depth += opens - closes
+        for _ in range(max(0, closes - opens)):
+            if stack:
+                stack.pop()
+        if depth <= 0:
+            break
+
+    return keys
 
 
-def test_all_languages_have_the_same_keys():
-    reference = set(load_catalog("en"))
-    for lang in SUPPORTED_LANGS:
-        assert set(load_catalog(lang)) == reference, f"{lang}.json keys differ from en.json"
+def test_frontend_i18n_en_fr_key_parity():
+    i18n_path = Path(__file__).resolve().parent.parent / "frontend" / "src" / "lib" / "i18n.ts"
+    text = i18n_path.read_text(encoding="utf-8")
 
+    en_keys = _extract_lang_keys(text, "en")
+    fr_keys = _extract_lang_keys(text, "fr")
 
-def test_placeholders_match_between_languages():
-    placeholder = re.compile(r"\{(\w+)")
-    en = load_catalog("en")
-    for lang in SUPPORTED_LANGS:
-        catalog = load_catalog(lang)
-        for key, text in en.items():
-            assert set(placeholder.findall(text)) == set(placeholder.findall(catalog[key])), key
-
-
-def test_translate_formats_and_falls_back():
-    assert translate("common.coming_soon", "fr", day=3).endswith("jour 3).")
-    assert translate("app.name", "xx") == "PyBI Studio"  # unknown language -> English
-    assert translate("does.not.exist", "fr") == "does.not.exist"  # missing key -> key itself
+    assert len(en_keys) >= 70
+    assert en_keys == fr_keys, (
+        f"Mismatched i18n keys: missing in FR={sorted(en_keys - fr_keys)}, "
+        f"missing in EN={sorted(fr_keys - en_keys)}"
+    )

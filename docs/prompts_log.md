@@ -223,6 +223,47 @@ Fill one entry per significant AI interaction. The brief asks for: the actual pr
 
 ---
 
+## Entry 10 — 2026-11-12 — Interface rewrite: Streamlit → FastAPI + React
+**Prompt (verbatim):** _TODO (author): paste from the session history — not recorded at the time._
+**Output (summary / files):** `backend/` (FastAPI, 8 routers), `frontend/` (React + TS + Vite + Tailwind, 9 pages), `core/chart_catalog.py`; removed `app.py`, `views/`, `ui/`, `i18n/`, Streamlit UI tests.
+**Kept / changed / rejected — and why:** _TODO (author)._
+**Verification:** _TODO (author)._
+
+---
+
+## Entry 11 — 2026-12-01 — Critical audit and corrections (Claude Opus 5.5, Claude Code)
+**Prompt (verbatim):**
+1. "i want you to critisize this project from everything and make sure everything if its working critisize even the ui and ux and design + brand identity", then "there is aa picture that has what should be exactly in this project check it too"
+2. "go for it" (fix the demo-breaking bugs, smart defaults, ML reporting)
+3. "go on" (commit, rewrite the docs)
+
+**Output (summary / files):**
+- Audit report with severity-ranked findings, checked by running code and by driving the app in a browser.
+- Fixes in `core/{transforms,profiler,filters,charts,recommender,report,ml}.py`, `backend/{app,state}.py`, `backend/routers/*`, `frontend/src/pages/{VisualizePage,MLPage}.tsx` and `dev.py`.
+- New `tests/test_regressions.py` and new ML tests.
+- Rewrote `docs/technical_report.md` and `docs/demo_rehearsal.md`; updated `docs/ai_use_report.md`.
+
+**Kept / changed / rejected — and why:**
+- Fixed the problems that could break the live demo or give misleading results first.
+- UI/UX and brand-identity findings are recorded but not yet acted on.
+- The old generality figures in the reports were wrong; they were replaced with recomputed ones.
+
+**Problems encountered:**
+- Earlier AI-generated code had:
+  - an unescaped Jinja template (XSS);
+  - an unbounded `ast.Pow` (denial of service);
+  - a hard-coded baseline F1 = 0;
+  - a starter dashboard that summed unit prices.
+- The existing tests only asserted HTTP 200, so none of this was caught.
+- NLQ fails on French and "by month" phrasing; still open.
+
+**Verification:**
+- `pytest -q` → 125 passed. `tsc --noEmit` clean; production build OK.
+- Dashboard, Visualization and ML pages re-checked in a browser.
+- Each live-modification recipe in the demo guide was applied in a scratch worktree and tested.
+
+---
+
 <!-- Template
 ## Entry N — YYYY-MM-DD — Topic
 **Prompt (verbatim):**
@@ -231,3 +272,27 @@ Fill one entry per significant AI interaction. The brief asks for: the actual pr
 **Problems encountered (bugs, hallucinations):**
 **Verification (tests, manual check):**
 -->
+
+## Entry 12 — 2026-12-01/02 — NLQ, UI/UX and brand identity (Claude Opus 5.5, Claude Code)
+**Prompt (verbatim):**
+1. "go on" (continue with the remaining audit items)
+2. Two multiple-choice answers to Claude's questions: brand = "Honest analyst (Recommended)"; settings = "Yes, light/dark only (Recommended)"
+
+**Output (summary / files):**
+- `core/nlq.py`: word-based bilingual parser (accent-insensitive, fuzzy column match, "by month", "A vs B"); 13 new tests.
+- `core/quality.py`: skew-robust outlier rule (Tukey on the log scale for skewed positive columns); honest messages.
+- `frontend/src/App.tsx`: hash URLs (`#/visualize`), collapsible sidebar on phones, saved language, confirmation before reset.
+- French translation of the remaining interface strings (about 330), including chart guides.
+- Brand: `theme.tsx` tokens (paper/ink/teal), `Logo.tsx` + favicon, Inter + IBM Plex Mono, colour-blind-checked chart palette in `core/charts.py` and `PlotlyChart.tsx`; Settings reduced to light/dark (`backend/state.py` drops unknown keys).
+
+**Kept / changed / rejected — and why:**
+- The student chose the brand direction and the light/dark-only settings from the options offered.
+- Removed the 4 themes × 8 accents picker: it made every chart's colours unpredictable and was not part of the brief.
+
+**Problems encountered:**
+- A commit picked up a partially translated `App.tsx` and did not type-check; fixed in the next commit.
+- The browser check showed a stale Settings subtitle still mentioning accent colours; corrected.
+
+**Verification:**
+- `pytest -q` → 140 passed; `tsc --noEmit` clean; production build OK.
+- Light, dark, 390 px phone and French views checked in a browser.

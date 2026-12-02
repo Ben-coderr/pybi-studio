@@ -6,46 +6,75 @@
   :root {
     --background: 0 0% 100%;
     --foreground: 240 10% 3.9%;
-
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
-
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
-
     --primary: 240 5.9% 10%;
     --primary-foreground: 0 0% 98%;
-
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
-
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
-
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
-
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-
+    --ring: 175 77% 26%;
     --radius: 0.5rem;
-  }
-}
 
-@layer base {
+    /* Hybrid PyBI Studio 3.0 live theme variables */
+    /* Brand defaults (theme.tsx overwrites these at runtime for light/dark) */
+    --surface-bg: #f7f5f0;
+    --surface-side: #fbfaf6;
+    --surface-card: #fffdf9;
+    --surface-card-2: #f1eee7;
+    --surface-line: #e4dfd5;
+    --text-main: #1c2430;
+    --text-muted: #5b6573;
+    --brand-ink: #1c2430;
+    --brand-signal: #0f766e;
+    --brand-accent: #0f766e;
+    --brand-accent-soft: rgba(15, 118, 110, 0.12);
+    --status-ok: #0f766e;
+    --status-warn: #b45309;
+    --status-stop: #b91c1c;
+  }
+
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 214 32% 95%;
+    --card: 220 39% 11%;
+    --card-foreground: 214 32% 95%;
+    --popover: 220 39% 11%;
+    --popover-foreground: 214 32% 95%;
+    --primary: 214 32% 95%;
+    --primary-foreground: 222 47% 7%;
+    --secondary: 217 33% 16%;
+    --secondary-foreground: 214 32% 95%;
+    --muted: 217 33% 16%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 33% 16%;
+    --accent-foreground: 214 32% 95%;
+    --border: 217 33% 20%;
+    --input: 217 33% 20%;
+    --ring: 172 61% 43%;
+  }
+
   * {
     @apply border-border;
   }
+
   body {
-    @apply bg-background text-foreground;
+    background-color: var(--surface-bg);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main);
     font-feature-settings: "rlig" 1, "calt" 1;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Custom minimalist scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -54,10 +83,30 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(161, 161, 170, 0.35);
+    background: rgba(148, 163, 184, 0.35);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(161, 161, 170, 0.6);
+    background: rgba(148, 163, 184, 0.6);
   }
+}
+
+.pybi-card {
+  background-color: var(--surface-card);
+  border-color: var(--surface-line);
+}
+
+.pybi-sidebar {
+  background-color: var(--surface-side);
+  border-color: var(--surface-line);
+}
+
+.pybi-accent-bg {
+  background-color: var(--brand-accent);
+  color: #ffffff;
+}
+
+.pybi-accent-soft {
+  background-color: var(--brand-accent-soft);
+  color: var(--brand-accent);
 }
