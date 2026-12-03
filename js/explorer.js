@@ -5,10 +5,22 @@
    ==================================================================== */
 
 let explorerCurrentPage = 1;
-const EXPLORER_PAGE_SIZE = 25;
 let explorerSearchQuery = '';
 let explorerSortCol = null;
 let explorerSortAsc = true;
+
+function escapeExplorerHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function getExplorerPageSize() {
+    return typeof getPreviewRowLimit === 'function' ? getPreviewRowLimit() : 25;
+}
 
 function renderExplorer() {
     if (!AppState.dataset) return;
@@ -50,20 +62,26 @@ function renderExplorerPreview() {
         });
     }
 
+    const pageSize = getExplorerPageSize();
     const totalRows = filtered.length;
-    const totalPages = Math.ceil(totalRows / EXPLORER_PAGE_SIZE) || 1;
+    const totalPages = Math.ceil(totalRows / pageSize) || 1;
     if (explorerCurrentPage > totalPages) explorerCurrentPage = totalPages;
-    const startIdx = (explorerCurrentPage - 1) * EXPLORER_PAGE_SIZE;
-    const pageRows = filtered.slice(startIdx, startIdx + EXPLORER_PAGE_SIZE);
+    const startIdx = (explorerCurrentPage - 1) * pageSize;
+    const pageRows = filtered.slice(startIdx, startIdx + pageSize);
+
+    const activeEl = document.activeElement;
+    const wasSearchFocused = activeEl && activeEl.id === 'explorerSearchInput';
+    const selStart = wasSearchFocused ? activeEl.selectionStart : null;
+    const selEnd = wasSearchFocused ? activeEl.selectionEnd : null;
 
     let html = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
             <div class="search-bar" style="max-width:320px;padding:6px 12px;">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="explorerSearchInput" placeholder="Filter rows in preview..." value="${explorerSearchQuery}" oninput="onExplorerSearch(this.value)">
+                <input type="text" id="explorerSearchInput" placeholder="Filter rows in preview..." value="${escapeExplorerHtml(explorerSearchQuery)}" oninput="onExplorerSearch(this.value)">
             </div>
             <div style="font-size:13px;color:var(--muted);">
-                Showing <b>${Math.min(startIdx + 1, totalRows)} - ${Math.min(startIdx + EXPLORER_PAGE_SIZE, totalRows)}</b> of <b>${totalRows.toLocaleString()}</b> rows
+                Showing <b>${totalRows === 0 ? 0 : startIdx + 1} - ${Math.min(startIdx + pageSize, totalRows)}</b> of <b>${totalRows.toLocaleString()}</b> rows
                 ${explorerSearchQuery ? `(filtered from ${AppState.dataset.length.toLocaleString()})` : ''}
             </div>
         </div>
@@ -73,27 +91,27 @@ function renderExplorerPreview() {
                 <thead>
                     <tr>
                         ${AppState.columns.map(c => `
-                            <th onclick="onExplorerSort('${c}')" style="cursor:pointer;" title="Click to sort by ${c}">
+                            <th data-col="${escapeExplorerHtml(c)}" onclick="onExplorerSort(this.dataset.col)" style="cursor:pointer;" title="Click to sort by ${escapeExplorerHtml(c)}">
                                 <div style="display:flex;align-items:center;gap:6px;">
-                                    <span>${c}</span>
+                                    <span>${escapeExplorerHtml(c)}</span>
                                     ${explorerSortCol === c ? `<i class="fa-solid fa-arrow-${explorerSortAsc ? 'up' : 'down'}" style="color:var(--accent);font-size:10px;"></i>` : ''}
-                                    <span class="profile-card-type ${AppState.types[c] || 'string'}" style="font-size:9px;">${AppState.types[c] || 'str'}</span>
+                                    <span class="profile-card-type ${escapeExplorerHtml(AppState.types[c] || 'categorical')}" style="font-size:9px;">${escapeExplorerHtml(AppState.types[c] || 'str')}</span>
                                 </div>
                             </th>
                         `).join('')}
                     </tr>
                 </thead>
                 <tbody>
-                    ${pageRows.map(row => `
+                    ${pageRows.length ? pageRows.map(row => `
                         <tr>
                             ${AppState.columns.map(c => {
                                 let v = row[c];
-                                if (v === null || v === undefined || v === '') return '<td><span style="color:var(--red);opacity:.6;font-style:italic;">null</span></td>';
-                                if (typeof v === 'number') return `<td>${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}</td>`;
-                                return `<td>${v}</td>`;
+                                if (v === null || v === undefined || v === '') return '<td><span style="color:var(--red);opacity:.7;font-style:italic;">null</span></td>';
+                                if (typeof v === 'number') return `<td>${v.toLocaleString(undefined, { maximumFractionDigits: typeof getDecimalPlaces === 'function' ? getDecimalPlaces() : 2 })}</td>`;
+                                return `<td>${escapeExplorerHtml(v)}</td>`;
                             }).join('')}
                         </tr>
-                    `).join('')}
+                    `).join('') : `<tr><td colspan="${Math.max(1, AppState.columns.length)}" style="text-align:center;color:var(--muted);padding:24px;">No matching rows found</td></tr>`}
                 </tbody>
             </table>
         </div>
@@ -101,13 +119,22 @@ function renderExplorerPreview() {
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;">
             <div style="font-size:12px;color:var(--muted);">Page ${explorerCurrentPage} of ${totalPages}</div>
             <div style="display:flex;gap:6px;">
-                <button class="btn-sm" onclick="setExplorerPage(${explorerCurrentPage - 1})" ${explorerCurrentPage <= 1 ? 'disabled style="opacity:.4;cursor:default;"' : ''}><i class="fa-solid fa-chevron-left"></i> Previous</button>
-                <button class="btn-sm" onclick="setExplorerPage(${explorerCurrentPage + 1})" ${explorerCurrentPage >= totalPages ? 'disabled style="opacity:.4;cursor:default;"' : ''}>Next <i class="fa-solid fa-chevron-right"></i></button>
+                <button class="btn-sm" onclick="setExplorerPage(${explorerCurrentPage - 1})" ${explorerCurrentPage <= 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                <button class="btn-sm" onclick="setExplorerPage(${explorerCurrentPage + 1})" ${explorerCurrentPage >= totalPages ? 'disabled' : ''}>Next <i class="fa-solid fa-chevron-right"></i></button>
             </div>
         </div>
     `;
 
     container.innerHTML = html;
+    if (wasSearchFocused) {
+        const inp = document.getElementById('explorerSearchInput');
+        if (inp) {
+            inp.focus();
+            if (selStart !== null && selEnd !== null) {
+                try { inp.setSelectionRange(selStart, selEnd); } catch (_) {}
+            }
+        }
+    }
 }
 
 function onExplorerSearch(val) {
@@ -208,8 +235,8 @@ function renderExplorerProfiles() {
         html += `
             <div class="profile-card">
                 <div class="profile-card-title">
-                    <span>${col}</span>
-                    <span class="profile-card-type ${s.type}">${s.type}</span>
+                    <span title="${escapeExplorerHtml(col)}">${escapeExplorerHtml(col)}</span>
+                    <span class="profile-card-type ${escapeExplorerHtml(s.type)}">${escapeExplorerHtml(s.type)}</span>
                 </div>
                 <div class="profile-stat"><span>Valid / Missing</span><b style="${s.missing > 0 ? 'color:var(--orange);' : ''}">${s.validCount.toLocaleString()} / ${s.missing} (${s.pct}%)</b></div>
                 <div class="profile-stat"><span>Unique</span><b>${s.unique.toLocaleString()}</b></div>
@@ -398,7 +425,7 @@ function renderExplorerInspector() {
         <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
             <label style="font-weight:600;">Select Column:</label>
             <select id="inspectorColSelect" class="form-select" style="max-width:280px;" onchange="inspectColumn(this.value)">
-                ${AppState.columns.map(c => `<option value="${c}">${c} (${AppState.types[c] || 'str'})</option>`).join('')}
+                ${AppState.columns.map(c => `<option value="${escapeExplorerHtml(c)}">${escapeExplorerHtml(c)} (${escapeExplorerHtml(AppState.types[c] || 'str')})</option>`).join('')}
             </select>
         </div>
         <div id="inspectorContent"></div>

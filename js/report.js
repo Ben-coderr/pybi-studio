@@ -501,10 +501,13 @@ function renderReportModelCharts() {
         if (ml.clustering.projectedPoints && scatterCanvas) {
             const existing = Chart.getChart(scatterCanvas);
             if (existing) existing.destroy();
+            const theme = typeof getChartThemeTokens === 'function'
+                ? getChartThemeTokens()
+                : { gridMain: 'rgba(37,51,74,0.4)', muted: '#9aa8bf', palette: CHART_PALETTE };
             const datasets = Array.from({ length: ml.clustering.k }, (_, cIdx) => ({
                 label: `Cluster ${cIdx + 1}`,
                 data: ml.clustering.projectedPoints.filter(p => p.cluster === cIdx).map(p => ({ x: p.x, y: p.y })),
-                backgroundColor: CHART_PALETTE[cIdx % CHART_PALETTE.length],
+                backgroundColor: theme.palette[cIdx % theme.palette.length],
                 pointRadius: 5
             }));
             chartInstances['reportClusterScatterChart'] = new Chart(scatterCanvas.getContext('2d'), {
@@ -514,11 +517,11 @@ function renderReportModelCharts() {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { labels: { color: '#9aa8bf', font: { family: 'Inter', size: 11 } } }
+                        legend: { labels: { color: theme.muted, font: { family: 'Inter', size: 11 } } }
                     },
                     scales: {
-                        x: { grid: { color: 'rgba(37,51,74,0.4)' }, ticks: { color: '#9aa8bf' } },
-                        y: { grid: { color: 'rgba(37,51,74,0.4)' }, ticks: { color: '#9aa8bf' } }
+                        x: { grid: { color: theme.gridMain }, ticks: { color: theme.muted } },
+                        y: { grid: { color: theme.gridMain }, ticks: { color: theme.muted } }
                     }
                 }
             });
@@ -686,9 +689,18 @@ function exportReportHTML() {
         </div>
     ` : '';
 
+    const theme = typeof getChartThemeTokens === 'function'
+        ? getChartThemeTokens()
+        : { panel: '#131e31', line: '#25334a', text: '#edf3ff', muted: '#9aa8bf', accent: '#2dd4bf', palette: CHART_PALETTE };
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
+    const bgColor = (cs ? cs.getPropertyValue('--bg').trim() : '') || '#090e1b';
+    const panel2Color = (cs ? cs.getPropertyValue('--panel2').trim() : '') || '#18243a';
+
     const rendererScript = [
         'const chartInstances = {};',
-        `const CHART_PALETTE = ${JSON.stringify(CHART_PALETTE)};`,
+        `const BASE_CHART_PALETTE = ${JSON.stringify(typeof BASE_CHART_PALETTE !== 'undefined' ? BASE_CHART_PALETTE : CHART_PALETTE)};`,
+        `let CHART_PALETTE = ${JSON.stringify(theme.palette)};`,
+        getChartThemeTokens.toString(),
         getChartColors.toString(),
         getChartColorsAlpha.toString(),
         hexAlpha.toString(),
@@ -710,11 +722,12 @@ function exportReportHTML() {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
-        :root { --bg:#090e1b; --panel:#131e31; --panel2:#18243a; --line:#25334a; --text:#edf3ff; --muted:#9aa8bf; --accent:#6d8cff; --green:#35c98b; --orange:#f5ad55; --red:#fb7185; }
+        :root { --bg:${bgColor}; --panel:${theme.panel}; --panel2:${panel2Color}; --line:${theme.line}; --text:${theme.text}; --muted:${theme.muted}; --accent:${theme.accent}; --green:#35c98b; --orange:#f5ad55; --red:#fb7185; }
         * { box-sizing: border-box; }
-        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); padding: 30px; margin: 0; }
-        .header { margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
-        .title { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+        body { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; background: var(--bg); color: var(--text); padding: 30px; margin: 0; }
+        .header { display:flex; align-items:center; gap:14px; margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 18px; }
+        .header-mark { width:44px; height:44px; border-radius:12px; background:var(--panel); border:1px solid var(--line); display:grid; place-items:center; flex-shrink:0; }
+        .title { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
         .meta { color: var(--muted); font-size: 13px; }
         .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; margin-bottom: 20px; }
         .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
@@ -737,9 +750,9 @@ function exportReportHTML() {
         .pill { display:inline-block; background:rgba(109,140,255,0.2); color:var(--accent); padding:4px 10px; border-radius:20px; font-size:11px; }
         .table-responsive { overflow-x: auto; }
         table { width:100%; border-collapse:collapse; font-size:12.5px; text-align:left; }
-        th, td { padding:9px 10px; border-bottom:1px solid rgba(37,51,74,0.5); }
+        th, td { padding:9px 10px; border-bottom:1px solid rgba(148,163,184,0.18); }
         th { color:var(--muted); font-size:11px; text-transform:uppercase; }
-        .quality-bar { flex:1; height:8px; background:rgba(109,140,255,0.15); border-radius:4px; overflow:hidden; }
+        .quality-bar { flex:1; height:8px; background:rgba(148,163,184,0.18); border-radius:4px; overflow:hidden; }
         .quality-bar-fill { height:100%; background:var(--green); border-radius:4px; }
         .product-rank { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:6px; background:var(--panel2); font-weight:700; font-size:11px; }
         .status-badge { display:inline-block; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:600; background:rgba(53,201,139,0.15); color:var(--green); }
@@ -749,10 +762,19 @@ function exportReportHTML() {
 </head>
 <body>
     <div class="header">
-        <div class="title">${escapeHtml(title)}</div>
-        <div class="meta">
-            Dataset: ${escapeHtml(summary ? `${summary.name} (${summary.rows.toLocaleString()} rows · ${summary.cols} columns · ${summary.completenessPct}% complete)` : (AppState.datasetName || 'Workspace Data'))}
-            · Generated on ${escapeHtml(new Date().toLocaleString())} · Powered by PyBI Studio
+        <div class="header-mark">
+            <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+                <rect x="3" y="17" width="5.5" height="11" rx="1.5" fill="var(--text)"/>
+                <rect x="11" y="11" width="5.5" height="17" rx="1.5" fill="var(--text)"/>
+                <path d="M19.5 19.5 L23 23.5 L29.5 7.5" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+        <div>
+            <div class="title">${escapeHtml(title)}</div>
+            <div class="meta">
+                Dataset: ${escapeHtml(summary ? `${summary.name} (${summary.rows.toLocaleString()} rows · ${summary.cols} columns · ${summary.completenessPct}% complete)` : (AppState.datasetName || 'Workspace Data'))}
+                · Generated on ${escapeHtml(new Date().toLocaleString())} · Powered by PyBI Studio
+            </div>
         </div>
     </div>
     ${kpiHtml}
@@ -825,7 +847,8 @@ function compositeCanvasToDataUrl(canvasId) {
     off.width = canvas.width;
     off.height = canvas.height;
     const ctx = off.getContext('2d');
-    ctx.fillStyle = '#131e31';
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
+    ctx.fillStyle = (cs ? cs.getPropertyValue('--panel').trim() : '') || '#131e31';
     ctx.fillRect(0, 0, off.width, off.height);
     ctx.drawImage(canvas, 0, 0);
     return {
@@ -970,20 +993,32 @@ function exportReportPDF() {
     // ---- Header Banner ----
     doc.setFillColor(12, 20, 36);
     doc.roundedRect(margin, state.y, contentW, 24, 3, 3, 'F');
+    // Draw PyBI Studio vector mark (two data bars + upward checkmark)
+    doc.setFillColor(247, 245, 240);
+    doc.roundedRect(margin + 4, state.y + 5.5, 13, 13, 2, 2, 'F');
+    doc.setFillColor(28, 36, 48);
+    doc.rect(margin + 5.6, state.y + 12.2, 2.2, 4.4, 'F');
+    doc.rect(margin + 8.6, state.y + 9.8, 2.2, 6.8, 'F');
+    doc.setDrawColor(15, 118, 110);
+    doc.setLineWidth(1.1);
+    doc.line(margin + 11.7, state.y + 13.0, margin + 13.2, state.y + 14.6);
+    doc.line(margin + 13.2, state.y + 14.6, margin + 15.6, state.y + 8.6);
+    doc.setLineWidth(0.2);
+
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    doc.setTextColor(109, 140, 255);
-    doc.text(brandName.toUpperCase() + ' · ANALYTICS & ML REPORT', margin + 5, state.y + 6.5);
+    doc.setTextColor(45, 212, 191);
+    doc.text(brandName.toUpperCase() + ' · ANALYTICS & ML REPORT', margin + 21, state.y + 6.5);
     doc.setFontSize(16);
     doc.setTextColor(237, 243, 255);
-    doc.text(title.slice(0, 65), margin + 5, state.y + 14);
+    doc.text(title.slice(0, 58), margin + 21, state.y + 14);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(154, 168, 191);
     const metaLine = summary
         ? `Dataset: ${summary.name} · ${summary.rows.toLocaleString()} rows × ${summary.cols} cols (${summary.completenessPct}% complete) · ${new Date().toLocaleString()}`
         : `Generated on ${new Date().toLocaleString()}`;
-    doc.text(metaLine.slice(0, 105), margin + 5, state.y + 20.5);
+    doc.text(metaLine.slice(0, 95), margin + 21, state.y + 20.5);
     state.y += 30;
 
     // ---- KPIs ----

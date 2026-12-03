@@ -4,63 +4,74 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PyBI Studio – BI · ML Workspace</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="css/style.css?v=2.3">
-    <link rel="stylesheet" href="css/pages.css?v=2.3">
+    <link rel="stylesheet" href="css/style.css?v=3.1">
+    <link rel="stylesheet" href="css/pages.css?v=3.1">
 </head>
 <body>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
     <div class="app-container">
 
         <!-- ============ SIDEBAR ============ -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-inner">
-                <!-- Brand with Fixed Top Logo -->
-                <div class="brand">
-                    <img src="img/logo.svg" alt="PyBI Studio Logo" class="brand-logo-img">
-                    <div>
-                        <div class="brand-name">PyBI Studio</div>
-                        <div class="brand-sub">BI · ML WORKSPACE</div>
+                <!-- Brand with Old Project Logo Mark -->
+                <div class="brand" onclick="navigateTo('dashboard')" role="button" tabindex="0" title="Go to Dashboard">
+                    <div class="brand-logo-wrap" aria-hidden="true">
+                        <svg class="brand-logo-svg" width="28" height="28" viewBox="0 0 32 32" fill="none" role="img" aria-label="PyBI Studio">
+                            <rect x="3" y="17" width="5.5" height="11" rx="1.5" fill="var(--brand-ink, var(--text))" />
+                            <rect x="11" y="11" width="5.5" height="17" rx="1.5" fill="var(--brand-ink, var(--text))" />
+                            <path d="M19.5 19.5 L23 23.5 L29.5 7.5" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <div class="brand-name" id="sidebarBrandName">PyBI <span class="brand-accent">Studio</span></div>
+                        <div class="brand-sub" id="sidebarBrandSub">BI · ML WORKSPACE</div>
                     </div>
                 </div>
 
                 <!-- Navigation -->
-                <nav class="nav">
+                <nav class="nav" aria-label="Primary Navigation">
                     <div class="nav-label">WORKSPACE</div>
-                    <a href="#" class="nav-btn active" data-page="dashboard" onclick="navigateTo('dashboard')">
-                        <i class="fa-solid fa-grip"></i> Dashboard
+                    <a href="#" class="nav-btn active" data-page="dashboard" onclick="navigateTo('dashboard'); return false;">
+                        <i class="fa-solid fa-grip"></i><span>Dashboard</span>
                     </a>
-                    <a href="#" class="nav-btn" data-page="import" onclick="navigateTo('import')">
-                        <i class="fa-solid fa-cloud-arrow-up"></i> Data Import
+                    <a href="#" class="nav-btn" data-page="import" onclick="navigateTo('import'); return false;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i><span>Data Import</span>
                     </a>
-                    <a href="#" class="nav-btn" data-page="cleaning" onclick="navigateTo('cleaning')">
-                        <i class="fa-solid fa-broom"></i> Data Cleaning
+                    <a href="#" class="nav-btn" data-page="cleaning" onclick="navigateTo('cleaning'); return false;">
+                        <i class="fa-solid fa-broom"></i><span>Data Cleaning</span>
+                        <span class="nav-badge" id="navCleaningBadge" style="display:none;">0</span>
                     </a>
-                    <a href="#" class="nav-btn" data-page="explorer" onclick="navigateTo('explorer')">
-                        <i class="fa-solid fa-table-columns"></i> Data Explorer
+                    <a href="#" class="nav-btn" data-page="explorer" onclick="navigateTo('explorer'); return false;">
+                        <i class="fa-solid fa-table-columns"></i><span>Data Explorer</span>
                     </a>
 
                     <div class="nav-label">INTELLIGENCE</div>
-                    <a href="#" class="nav-btn" data-page="visualization" onclick="navigateTo('visualization')">
-                        <i class="fa-solid fa-chart-column"></i> Visualization
+                    <a href="#" class="nav-btn" data-page="visualization" onclick="navigateTo('visualization'); return false;">
+                        <i class="fa-solid fa-chart-column"></i><span>Visualization</span>
+                        <span class="nav-badge" id="navVizBadge" style="display:none;">0</span>
                     </a>
-                    <a href="#" class="nav-btn" data-page="kpis" onclick="navigateTo('kpis')">
-                        <i class="fa-solid fa-gauge-high"></i> Dashboard &amp; KPIs
+                    <a href="#" class="nav-btn" data-page="kpis" onclick="navigateTo('kpis'); return false;">
+                        <i class="fa-solid fa-gauge-high"></i><span>Dashboard &amp; KPIs</span>
                     </a>
-                    <a href="#" class="nav-btn" data-page="report" onclick="navigateTo('report')">
-                        <i class="fa-solid fa-file-lines"></i> Report Builder
+                    <a href="#" class="nav-btn" data-page="report" onclick="navigateTo('report'); return false;">
+                        <i class="fa-solid fa-file-lines"></i><span>Report Builder</span>
+                        <span class="nav-badge" id="navReportBadge" style="display:none;">0</span>
                     </a>
-                    <a href="#" class="nav-btn" data-page="ml" onclick="navigateTo('ml')">
-                        <i class="fa-solid fa-brain"></i> Machine Learning
+                    <a href="#" class="nav-btn" data-page="ml" onclick="navigateTo('ml'); return false;">
+                        <i class="fa-solid fa-brain"></i><span>Machine Learning</span>
                     </a>
 
                     <div class="nav-label">PREFERENCES</div>
-                    <a href="#" class="nav-btn" data-page="settings" onclick="navigateTo('settings')">
-                        <i class="fa-solid fa-gear"></i> Settings
+                    <a href="#" class="nav-btn" data-page="settings" onclick="navigateTo('settings'); return false;">
+                        <i class="fa-solid fa-gear"></i><span>Settings</span>
                     </a>
                 </nav>
 
-                <!-- Dataset Card -->
+                <!-- Dataset Card anchored at bottom -->
                 <div class="dataset-mini" id="datasetCard">
                     <strong><span class="status-dot off"></span>No dataset</strong>
                     <span>Upload a file to begin</span>
@@ -71,67 +82,128 @@
         <!-- ============ MAIN CONTENT ============ -->
         <main class="main-content" id="mainContent">
 
-            <!-- Mobile Sidebar Toggle (desktop has no top bar) -->
-            <button class="sidebar-toggle mobile-menu-btn" onclick="toggleSidebar()" aria-label="Toggle navigation">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+            <!-- Compact Studio Topbar -->
+            <header class="studio-topbar">
+                <div class="topbar-left">
+                    <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="topbar-breadcrumb">
+                        <span class="topbar-title" id="topbarPageTitle">Dashboard</span>
+                        <span class="topbar-dataset-pill" id="topbarDatasetBadge" style="display:none;"></span>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <div class="search-bar topbar-search">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="globalSearchInput" placeholder="Jump to page or search data (Enter)..." aria-label="Quick navigation and search">
+                    </div>
+                    <button class="icon-btn" id="themeQuickBtn" onclick="toggleThemeLightDark()" title="Toggle Light / Dark theme" aria-label="Toggle Light or Dark theme">
+                        <i class="fa-solid fa-sun" id="themeQuickIcon"></i>
+                    </button>
+                    <button class="icon-btn" onclick="navigateTo('settings')" title="Appearance &amp; Settings" aria-label="Settings">
+                        <i class="fa-solid fa-sliders"></i>
+                    </button>
+                </div>
+            </header>
 
             <!-- Page Container -->
             <div class="page-container">
 
                 <!-- ========== DASHBOARD PAGE ========== -->
                 <section class="page active" id="page-dashboard">
-                    <div class="eyebrow">Workspace</div>
-                    <div class="page-title-text">Welcome to PyBI Studio</div>
-                    <p class="page-sub">A generic Business-Intelligence and Machine-Learning workbench: import any dataset and go from raw file to trained model.</p>
+                    <div class="page-hero">
+                        <div>
+                            <div class="eyebrow">Workspace</div>
+                            <h1 class="page-title-text">Analytical Workbench</h1>
+                            <p class="page-sub">Load any structured file to audit data quality, build 30 chart types, filter live KPIs, and train scikit-learn models locally.</p>
+                        </div>
+                        <div class="hero-actions">
+                            <button class="btn-primary" onclick="navigateTo('import')"><i class="fa-solid fa-cloud-arrow-up"></i> Import File</button>
+                            <button class="btn-secondary" onclick="navigateTo('visualization')"><i class="fa-solid fa-compass-drafting"></i> Chart Library</button>
+                        </div>
+                    </div>
 
                     <div class="kpi-row">
                         <div class="kpi-card">
                             <div class="kpi-top"><span class="kpi-label">Records</span><span class="kpi-icon"><i class="fa-solid fa-database"></i></span></div>
                             <div class="kpi-value" id="kpi-records">—</div>
-                            <div class="kpi-sub">Load a dataset</div>
+                            <div class="kpi-sub">Active dataset rows</div>
                         </div>
                         <div class="kpi-card">
-                            <div class="kpi-top"><span class="kpi-label">Missing Cells</span><span class="kpi-icon"><i class="fa-solid fa-circle-xmark"></i></span></div>
+                            <div class="kpi-top"><span class="kpi-label">Missing Cells</span><span class="kpi-icon"><i class="fa-solid fa-circle-exclamation"></i></span></div>
                             <div class="kpi-value" id="kpi-missing">—</div>
-                            <div class="kpi-sub">of all cells</div>
+                            <div class="kpi-sub">Null or empty cells</div>
                         </div>
                         <div class="kpi-card">
                             <div class="kpi-top"><span class="kpi-label">Duplicate Rows</span><span class="kpi-icon"><i class="fa-solid fa-clone"></i></span></div>
                             <div class="kpi-value" id="kpi-duplicates">—</div>
-                            <div class="kpi-sub">exact duplicates</div>
+                            <div class="kpi-sub">Exact row matches</div>
                         </div>
                         <div class="kpi-card">
-                            <div class="kpi-top"><span class="kpi-label">Complete Rows</span><span class="kpi-icon"><i class="fa-solid fa-circle-check"></i></span></div>
+                            <div class="kpi-top"><span class="kpi-label">Complete Rows</span><span class="kpi-icon"><i class="fa-solid fa-check"></i></span></div>
                             <div class="kpi-value" id="kpi-complete">—</div>
-                            <div class="kpi-sub">of records</div>
+                            <div class="kpi-sub">Zero missing values</div>
                         </div>
                     </div>
 
                     <div class="home-grid">
                         <div class="card">
-                            <h3><i class="fa-solid fa-route"></i> End-to-end workflow</h3>
-                            <div class="steps-list">
-                                <div class="step"><div class="step-n" id="step-1">1</div><div><b>Import</b><small>Upload your CSV / Excel / SQLite / JSON file</small></div><button class="btn-sm" onclick="navigateTo('import')">Open</button></div>
-                                <div class="step"><div class="step-n">2</div><div><b>Profile &amp; clean</b><small>Types, missing values, duplicates, transforms</small></div><button class="btn-sm" onclick="navigateTo('cleaning')">Open</button></div>
-                                <div class="step"><div class="step-n">3</div><div><b>Explore</b><small>Preview, statistics, correlations</small></div><button class="btn-sm" onclick="navigateTo('explorer')">Open</button></div>
-                                <div class="step"><div class="step-n">4</div><div><b>Visualize</b><small>30 chart types with search, guides &amp; aggregations</small></div><button class="btn-sm" onclick="navigateTo('visualization')">Open</button></div>
-                                <div class="step"><div class="step-n">5</div><div><b>Filter &amp; KPIs</b><small>Interactive dashboard</small></div><button class="btn-sm" onclick="navigateTo('kpis')">Open</button></div>
-                                <div class="step"><div class="step-n">6</div><div><b>Report</b><small>Save / reload JSON, export</small></div><button class="btn-sm" onclick="navigateTo('report')">Open</button></div>
-                                <div class="step"><div class="step-n">7</div><div><b>Model</b><small>Regression, classification, clustering &amp; model guides</small></div><button class="btn-sm" onclick="navigateTo('ml')">Open</button></div>
+                            <h3><i class="fa-solid fa-route"></i> Analysis Pipeline</h3>
+                            <div class="steps-list interactive-steps">
+                                <button type="button" class="step step-link" onclick="navigateTo('import')">
+                                    <div class="step-n" id="step-1">1</div>
+                                    <div class="step-body"><b>Import</b><small>CSV, TSV, Excel (.xlsx), SQLite (.db), or JSON</small></div>
+                                    <i class="fa-solid fa-arrow-right step-arrow"></i>
+                                </button>
+                                <button type="button" class="step step-link" onclick="navigateTo('cleaning')">
+                                    <div class="step-n" id="step-2">2</div>
+                                    <div class="step-body"><b>Profile &amp; Clean</b><small>Missing value imputation, deduplication, column pruning</small></div>
+                                    <i class="fa-solid fa-arrow-right step-arrow"></i>
+                                </button>
+                                <button type="button" class="step step-link" onclick="navigateTo('explorer')">
+                                    <div class="step-n" id="step-3">3</div>
+                                    <div class="step-body"><b>Explore</b><small>Paginated grid, descriptive stats, Pearson correlation matrix</small></div>
+                                    <i class="fa-solid fa-arrow-right step-arrow"></i>
+                                </button>
+                                <button type="button" class="step step-link" onclick="navigateTo('visualization')">
+                                    <div class="step-n" id="step-4">4</div>
+                                    <div class="step-body"><b>Visualize</b><small>30 statistical &amp; BI chart types with guides and studio board</small></div>
+                                    <i class="fa-solid fa-arrow-right step-arrow"></i>
+                                </button>
+                                <button type="button" class="step step-link" onclick="navigateTo('kpis')">
+                                    <div class="step-n" id="step-5">5</div>
+                                    <div class="step-body"><b>Filter &amp; KPIs</b><small>Cross-filtered metrics and linked summary charts</small></div>
+                                    <i class="fa-solid fa-arrow-right step-arrow"></i>
+                                </button>
+                                <button type="button" class="step step-link" onclick="navigateTo('report')">
+                                    <div class="step-n" id="step-6">6</div>
+                                    <div class="step-body"><b>Report</b><small>Multi-chart composition with JSON, HTML, and PDF export</small></div>
+                                    <i class="fa-solid fa-arrow-right step-arrow"></i>
+                                </button>
+                                <button type="button" class="step step-link" onclick="navigateTo('ml')">
+                                    <div class="step-n" id="step-7">7</div>
+                                    <div class="step-body"><b>Model</b><small>Regression, classification, benchmarking, and K-Means + PCA</small></div>
+                                    <i class="fa-solid fa-arrow-right step-arrow"></i>
+                                </button>
                             </div>
                         </div>
                         <div class="card">
-                            <h3><i class="fa-solid fa-cloud-arrow-up"></i> Upload Your Data</h3>
-                            <div class="explain">No test dataset is preloaded. Upload your own <b>CSV</b>, <b>Excel (.xlsx)</b>, <b>SQLite (.db)</b>, or <b>JSON</b> file to start analyzing.</div>
-                            <div class="file-drop" id="dashFileDrop" style="padding: 28px 16px; margin-bottom: 12px;">
+                            <h3><i class="fa-solid fa-cloud-arrow-up"></i> Quick File Load</h3>
+                            <p class="text-muted" style="margin-bottom: 14px;">Starts clean with no sample clutter. Processing stays local on your machine.</p>
+                            <div class="file-drop" id="dashFileDrop" style="padding: 34px 18px; margin-bottom: 14px;">
                                 <i class="fa-solid fa-file-arrow-up fa-2x"></i>
-                                <p>Drop your file here or click to browse</p>
-                                <span>Supports .csv, .xlsx, .xls, .db, .sqlite, .json</span>
+                                <p>Drop a file here or click to browse</p>
+                                <span>.csv · .tsv · .xlsx · .xls · .db · .sqlite · .json</span>
                                 <input type="file" id="dashFileInput" accept=".csv,.txt,.xlsx,.xls,.db,.sqlite,.sqlite3,.json" onchange="handleFileUpload(event)">
                             </div>
-                            <button class="btn-primary full-width" onclick="navigateTo('import')"><i class="fa-solid fa-folder-open"></i> Go to Data Import Workspace</button>
-                            <div id="activeDatasetPill" class="pill" style="display:none; margin-top: 12px;"></div>
+                            <div class="format-spec-list">
+                                <div class="format-spec-item"><span class="mono">CSV/TSV</span><span>Auto-delimiter &amp; BOM safe</span></div>
+                                <div class="format-spec-item"><span class="mono">XLSX</span><span>Sheet parsing via openpyxl</span></div>
+                                <div class="format-spec-item"><span class="mono">SQLite</span><span>Multi-table inspection</span></div>
+                                <div class="format-spec-item"><span class="mono">JSON</span><span>Record arrays &amp; exports</span></div>
+                            </div>
+                            <div id="activeDatasetPill" class="pill" style="display:none; margin-top: 14px;"></div>
                         </div>
                     </div>
                 </section>
@@ -139,7 +211,7 @@
                 <!-- ========== DATA IMPORT PAGE ========== -->
                 <section class="page" id="page-import">
                     <div class="eyebrow">Workspace · Step 1</div>
-                    <div class="page-title-text">Import your data</div>
+                    <h1 class="page-title-text">Import your data</h1>
                     <p class="page-sub">Upload your own CSV, Excel (.xlsx), SQLite (.db), or JSON file to start profiling, visualizing, and modeling.</p>
 
                     <div class="import-grid">
@@ -174,9 +246,9 @@
                     <div id="importPreview" style="display:none;">
                         <div class="kpi-row" id="importMetrics"></div>
                         <div class="card" style="margin-top: 20px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                                <h3><i class="fa-solid fa-eye"></i> Preview</h3>
-                                <div style="display: flex; gap: 8px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                                <h3 style="margin-bottom:0;"><i class="fa-solid fa-eye"></i> Preview</h3>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                                     <button class="btn-secondary btn-sm" onclick="exportActiveDataset('csv')"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
                                     <button class="btn-secondary btn-sm" onclick="exportActiveDataset('json')"><i class="fa-solid fa-file-code"></i> Export JSON</button>
                                     <button class="btn-secondary btn-sm" onclick="exportActiveDataset('sqlite')"><i class="fa-solid fa-database"></i> Export SQLite</button>
@@ -190,7 +262,7 @@
                 <!-- ========== DATA CLEANING PAGE ========== -->
                 <section class="page" id="page-cleaning">
                     <div class="eyebrow">Workspace · Step 2</div>
-                    <div class="page-title-text">Data Cleaning</div>
+                    <h1 class="page-title-text">Data Cleaning</h1>
                     <p class="page-sub">Every operation is applied to a working copy: the original file data is never modified unexpectedly.</p>
 
                     <div class="toolbar">
@@ -201,7 +273,7 @@
                             <span class="pill" id="cleanWorkCount">Cleaned: — rows</span>
                             <span class="pill" id="cleanOpsCount">0 operation(s)</span>
                         </div>
-                        <div style="margin-left: auto; display: flex; gap: 8px;">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button class="btn-primary btn-sm" onclick="exportActiveDataset('csv')"><i class="fa-solid fa-download"></i> Export Cleaned CSV</button>
                             <button class="btn-secondary btn-sm" onclick="exportActiveDataset('json')"><i class="fa-solid fa-download"></i> JSON</button>
                             <button class="btn-secondary btn-sm" onclick="exportActiveDataset('sqlite')"><i class="fa-solid fa-database"></i> SQLite</button>
@@ -248,7 +320,7 @@
                 <!-- ========== DATA EXPLORER PAGE ========== -->
                 <section class="page" id="page-explorer">
                     <div class="eyebrow">Workspace · Step 3</div>
-                    <div class="page-title-text">Data Explorer</div>
+                    <h1 class="page-title-text">Data Explorer</h1>
                     <p class="page-sub">Preview the data, read the column profile and investigate quality and correlations.</p>
 
                     <div class="tabs-container">
@@ -276,7 +348,7 @@
                 <!-- ========== VISUALIZATION PAGE ========== -->
                 <section class="page" id="page-visualization">
                     <div class="eyebrow">Intelligence</div>
-                    <div class="page-title-text">Visualization Studio (30 Chart Types)</div>
+                    <h1 class="page-title-text">Visualization Studio (30 Chart Types)</h1>
                     <p class="page-sub">Search across 30 chart types, read the detailed guide &amp; importance for each chart, map your columns, and add to reports.</p>
 
                     <div class="tabs-container">
@@ -325,10 +397,7 @@
                                         <input type="text" id="vizTitle" class="form-input" placeholder="Chart title" onchange="updateVizPreview()">
                                     </div>
                                     <button class="btn-primary full-width" onclick="addToReport()"><i class="fa-solid fa-plus"></i> Add to report</button>
-                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-                                        <button class="btn-secondary" style="justify-content:center;" onclick="pinAndStartOtherChart()"><i class="fa-solid fa-layer-group"></i> Add other chart</button>
-                                        <button class="btn-secondary" style="justify-content:center;color:var(--red);" onclick="removeCurrentVizChart()"><i class="fa-solid fa-trash"></i> Remove this chart</button>
-                                    </div>
+                                    <button class="btn-secondary full-width" onclick="pinAndStartOtherChart()"><i class="fa-solid fa-layer-group"></i> Pin to Studio Board &amp; Start Next</button>
                                 </div>
 
                                 <div style="display:flex;flex-direction:column;gap:16px;">
@@ -336,12 +405,14 @@
                                         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
                                             <h3 style="margin-bottom:0;"><i class="fa-solid fa-eye"></i> Preview</h3>
                                             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                                                <button class="btn-sm" onclick="pinAndStartOtherChart()"><i class="fa-solid fa-plus"></i> Add other chart</button>
-                                                <button class="btn-sm" style="color:var(--red);" onclick="removeCurrentVizChart()"><i class="fa-solid fa-trash"></i> Remove this chart</button>
+                                                <button class="btn-sm" onclick="removeCurrentVizChart()" style="color:var(--red);"><i class="fa-solid fa-trash"></i> Clear preview</button>
                                             </div>
                                         </div>
                                         <div id="vizPreviewContainer" style="min-height: 350px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
-                                            <p class="text-muted">Upload a dataset and configure the chart</p>
+                                            <div class="empty-state">
+                                                <i class="fa-solid fa-chart-column"></i>
+                                                <p>Upload a dataset and configure a chart to preview it here.</p>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="card" id="vizSelectedGuideCard" style="margin-bottom:0;"></div>
@@ -372,7 +443,7 @@
                 <!-- ========== DASHBOARD & KPIs PAGE ========== -->
                 <section class="page" id="page-kpis">
                     <div class="eyebrow">Intelligence</div>
-                    <div class="page-title-text">Dashboard &amp; KPIs</div>
+                    <h1 class="page-title-text">Dashboard &amp; KPIs</h1>
                     <p class="page-sub">Interactive filters recalculate every KPI and linked chart from the exact same filtered subset.</p>
 
                     <div class="card" style="margin-bottom: 20px;">
@@ -385,22 +456,30 @@
                                     <option value="count">Count</option>
                                     <option value="sum">Sum</option>
                                     <option value="mean">Mean</option>
+                                    <option value="median">Median</option>
                                     <option value="min">Min</option>
                                     <option value="max">Max</option>
                                     <option value="std">Standard Deviation</option>
                                 </select>
                             </div>
-                            <div class="form-group" style="display:flex; align-items:flex-end;"><button class="btn-primary" onclick="addKPI()">Add KPI</button></div>
+                            <div class="form-group" style="display:flex; align-items:flex-end;"><button class="btn-primary" onclick="addKPI()"><i class="fa-solid fa-plus"></i> Add KPI</button></div>
                         </div>
                     </div>
-                    <div class="kpi-row" id="kpiCards"></div>
+                    <div class="kpi-row" id="kpiCards">
+                        <div class="card" style="grid-column:1/-1;margin-bottom:0;">
+                            <div class="empty-state">
+                                <i class="fa-solid fa-gauge-high"></i>
+                                <p>Load a dataset to automatically generate KPIs, interactive filters, and live charts.</p>
+                            </div>
+                        </div>
+                    </div>
                     <div id="kpiCharts" style="margin-top: 24px;"></div>
                 </section>
 
                 <!-- ========== REPORT BUILDER PAGE ========== -->
                 <section class="page" id="page-report">
                     <div class="eyebrow">Intelligence</div>
-                    <div class="page-title-text">Report Builder</div>
+                    <h1 class="page-title-text">Report Builder</h1>
                     <p class="page-sub">Compose independent charts, include full Machine Learning model insights &amp; metrics, save as JSON, or export HTML &amp; PDF reports.</p>
 
                     <div class="card">
@@ -426,7 +505,7 @@
                 <!-- ========== MACHINE LEARNING PAGE ========== -->
                 <section class="page" id="page-ml">
                     <div class="eyebrow">Intelligence</div>
-                    <div class="page-title-text">Machine Learning Studio</div>
+                    <h1 class="page-title-text">Machine Learning Studio</h1>
                     <p class="page-sub">A no-code workbench: choose a task, target and predictors, train models, evaluate and inspect predictions.</p>
 
                     <div class="tabs-container">
@@ -457,7 +536,7 @@
                                     </select>
                                 </div>
                                 <div class="form-row">
-                                    <div class="form-group"><label>Test proportion</label><input type="range" min="5" max="50" value="20" class="form-range" id="mlTestSize"><span id="mlTestLabel">20%</span></div>
+                                    <div class="form-group"><label>Test proportion: <b id="mlTestLabel">20%</b></label><input type="range" min="5" max="50" value="20" class="form-range" id="mlTestSize"></div>
                                     <div class="form-group"><label>Random seed</label><input type="number" class="form-input" value="42" id="mlSeed"></div>
                                 </div>
                                 <button class="btn-primary" onclick="trainModel()"><i class="fa-solid fa-play"></i> Train model</button>
@@ -480,8 +559,8 @@
                 <!-- ========== SETTINGS PAGE ========== -->
                 <section class="page" id="page-settings">
                     <div class="eyebrow">Preferences</div>
-                    <div class="page-title-text">Settings</div>
-                    <p class="page-sub">Appearance, language, branding and defaults. Changes apply immediately.</p>
+                    <h1 class="page-title-text">Settings</h1>
+                    <p class="page-sub">Appearance, branding, and workspace defaults. Changes save and apply immediately.</p>
 
                     <div class="tabs-container">
                         <div class="tabs">
@@ -492,48 +571,65 @@
                         </div>
                         <div class="tab-content active" id="tab-set-appearance">
                             <div class="card">
-                                <h3>Background style</h3>
-                                <div class="radio-group">
+                                <h3><i class="fa-solid fa-palette"></i> Background style</h3>
+                                <div class="radio-group theme-picker-group">
                                     <label class="theme-option active" data-mode="midnight"><input type="radio" name="bgMode" value="midnight" checked onchange="changeThemeMode(this.value)"> Midnight blue</label>
                                     <label class="theme-option" data-mode="slate"><input type="radio" name="bgMode" value="slate" onchange="changeThemeMode(this.value)"> Slate grey</label>
                                     <label class="theme-option" data-mode="black"><input type="radio" name="bgMode" value="black" onchange="changeThemeMode(this.value)"> Pure black</label>
                                     <label class="theme-option" data-mode="light"><input type="radio" name="bgMode" value="light" onchange="changeThemeMode(this.value)"> Clean light</label>
                                 </div>
-                                <h3 style="margin-top: 24px;">Accent colour</h3>
+                                <h3 style="margin-top: 24px;"><i class="fa-solid fa-droplet"></i> Accent colour</h3>
                                 <div class="accent-grid" id="accentGrid"></div>
                             </div>
                         </div>
                         <div class="tab-content" id="tab-set-branding">
                             <div class="card">
-                                <div class="form-group"><label>Application name</label><input type="text" class="form-input" id="setBrandName" value="PyBI Studio" onchange="updateBranding()"></div>
-                                <div class="form-group"><label>Tagline</label><input type="text" class="form-input" id="setBrandTag" value="BI · ML Workspace" onchange="updateBranding()"></div>
+                                <h3><i class="fa-solid fa-pen-nib"></i> Brand Identity &amp; Mark</h3>
+                                <div class="brand-preview-card">
+                                    <div class="brand-logo-wrap large">
+                                        <svg class="brand-logo-svg" width="34" height="34" viewBox="0 0 32 32" fill="none" role="img" aria-label="PyBI Studio Mark">
+                                            <rect x="3" y="17" width="5.5" height="11" rx="1.5" fill="var(--brand-ink, var(--text))" />
+                                            <rect x="11" y="11" width="5.5" height="17" rx="1.5" fill="var(--brand-ink, var(--text))" />
+                                            <path d="M19.5 19.5 L23 23.5 L29.5 7.5" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="brand-name" id="previewBrandName">PyBI <span class="brand-accent">Studio</span></div>
+                                        <div class="brand-sub" id="previewBrandTag">BI · ML WORKSPACE</div>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group"><label>Application name</label><input type="text" class="form-input" id="setBrandName" value="PyBI Studio" oninput="updateBranding()" onchange="updateBranding()"></div>
+                                    <div class="form-group"><label>Tagline</label><input type="text" class="form-input" id="setBrandTag" value="BI · ML Workspace" oninput="updateBranding()" onchange="updateBranding()"></div>
+                                </div>
                             </div>
                         </div>
                         <div class="tab-content" id="tab-set-defaults">
                             <div class="card">
+                                <h3><i class="fa-solid fa-sliders"></i> Workspace Defaults</h3>
                                 <div class="form-row">
-                                    <div class="form-group"><label>Rows shown in previews</label><input type="number" class="form-input" id="setPreviewRows" value="25" min="5" max="500"></div>
-                                    <div class="form-group"><label>Decimals for KPIs</label><input type="number" class="form-input" id="setDecimals" value="2" min="0" max="6"></div>
+                                    <div class="form-group"><label>Rows shown in previews</label><input type="number" class="form-input" id="setPreviewRows" value="25" min="5" max="500" onchange="updateSettingsDefaults()"></div>
+                                    <div class="form-group"><label>Decimals for KPIs</label><input type="number" class="form-input" id="setDecimals" value="2" min="0" max="6" onchange="updateSettingsDefaults()"></div>
                                 </div>
                                 <div class="form-row">
-                                    <div class="form-group"><label>Default random seed (ML)</label><input type="number" class="form-input" id="setDefaultSeed" value="42"></div>
-                                    <div class="form-group"><label>Default test proportion (ML)</label><input type="range" class="form-range" min="5" max="50" value="20" id="setTestProp"></div>
+                                    <div class="form-group"><label>Default random seed (ML)</label><input type="number" class="form-input" id="setDefaultSeed" value="42" onchange="updateSettingsDefaults()"></div>
+                                    <div class="form-group"><label>Default test proportion (ML): <b id="setTestPropLabel">20%</b></label><input type="range" class="form-range" min="5" max="50" value="20" id="setTestProp" oninput="document.getElementById('setTestPropLabel').textContent = this.value + '%'" onchange="updateSettingsDefaults()"></div>
                                 </div>
                                 <button class="btn-secondary" onclick="resetSettings()"><i class="fa-solid fa-rotate-left"></i> Restore all default settings</button>
                             </div>
                         </div>
                         <div class="tab-content" id="tab-set-session">
                             <div class="card">
-                                <h3>Session</h3>
-                                <div id="sessionInfo">
-                                    <p><b>Dataset:</b> <span id="sessDataset">—</span></p>
-                                    <p><b>Cleaning operations:</b> <span id="sessOps">0</span></p>
-                                    <p><b>Charts:</b> <span id="sessCharts">0</span></p>
+                                <h3><i class="fa-solid fa-circle-nodes"></i> Session</h3>
+                                <div id="sessionInfo" class="session-summary-grid">
+                                    <div class="summary-row"><span class="summary-label">Dataset</span><span class="summary-value" id="sessDataset">—</span></div>
+                                    <div class="summary-row"><span class="summary-label">Cleaning operations</span><span class="summary-value" id="sessOps">0</span></div>
+                                    <div class="summary-row"><span class="summary-label">Report charts</span><span class="summary-value" id="sessCharts">0</span></div>
                                 </div>
-                                <button class="btn-primary" style="margin-top: 16px;" onclick="resetSession()"><i class="fa-solid fa-trash"></i> Reset the whole session</button>
+                                <button class="btn-secondary" style="margin-top: 16px; color: var(--red); border-color: rgba(251,113,133,0.35);" onclick="resetSession()"><i class="fa-solid fa-trash"></i> Reset the whole session</button>
                                 <hr style="border-color: var(--line); margin: 20px 0;">
-                                <h3>About</h3>
-                                <p class="text-muted">PyBI Studio 2.1 — FastAPI · Pandas · Scikit-Learn · SQLite / JSON / CSV</p>
+                                <h3><i class="fa-solid fa-circle-info"></i> About</h3>
+                                <p class="text-muted">PyBI Studio — FastAPI · Pandas · Scikit-Learn · SQLite / JSON / CSV</p>
                             </div>
                         </div>
                     </div>
@@ -546,14 +642,14 @@
     <!-- Chart.js & jsPDF CDNs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="js/api.js?v=2.3"></script>
-    <script src="js/app.js?v=2.3"></script>
-    <script src="js/charts.js?v=2.3"></script>
-    <script src="js/data.js?v=2.3"></script>
-    <script src="js/explorer.js?v=2.3"></script>
-    <script src="js/visualization.js?v=2.3"></script>
-    <script src="js/kpis.js?v=2.3"></script>
-    <script src="js/report.js?v=2.3"></script>
-    <script src="js/ml.js?v=2.3"></script>
+    <script src="js/api.js?v=3.1"></script>
+    <script src="js/app.js?v=3.1"></script>
+    <script src="js/charts.js?v=3.1"></script>
+    <script src="js/data.js?v=3.1"></script>
+    <script src="js/explorer.js?v=3.1"></script>
+    <script src="js/visualization.js?v=3.1"></script>
+    <script src="js/kpis.js?v=3.1"></script>
+    <script src="js/report.js?v=3.1"></script>
+    <script src="js/ml.js?v=3.1"></script>
 </body>
 </html>

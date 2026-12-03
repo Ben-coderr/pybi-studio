@@ -95,6 +95,8 @@ const PyBI_API = (function() {
                     body: JSON.stringify(config)
                 });
                 if (res.ok) return await res.json();
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || err.error || 'Model comparison failed');
             }
             return null;
         },
@@ -108,6 +110,8 @@ const PyBI_API = (function() {
                     body: JSON.stringify(config)
                 });
                 if (res.ok) return await res.json();
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || err.error || 'Clustering failed');
             }
             return null;
         },

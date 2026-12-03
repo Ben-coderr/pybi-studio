@@ -413,6 +413,15 @@ function onVizChartTypeChange() {
     updateVizPreview();
 }
 
+function escapeVizHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function renderSelectedChartGuide() {
     const container = document.getElementById('vizSelectedGuideCard');
     const select = document.getElementById('vizChartType');
@@ -444,7 +453,7 @@ function renderSelectedChartGuide() {
                 <span class="guide-meta-tag"><i class="fa-solid fa-table-columns"></i> ${meta.dataNeeded}</span>
             </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="report-two-col">
             <div class="guide-block">
                 <strong><i class="fa-solid fa-book-open"></i> How It Works (Chart Guide)</strong>
                 ${meta.guide}
@@ -555,8 +564,9 @@ function populateVizSelects() {
     xSel.innerHTML = '';
     ySel.innerHTML = '';
     AppState.columns.forEach(col => {
-        xSel.innerHTML += `<option value="${col}">${col}</option>`;
-        ySel.innerHTML += `<option value="${col}">${col}</option>`;
+        const safeCol = escapeVizHtml(col);
+        xSel.innerHTML += `<option value="${safeCol}">${safeCol}</option>`;
+        ySel.innerHTML += `<option value="${safeCol}">${safeCol}</option>`;
     });
 
     const cats = AppState.columns.filter(c => AppState.types[c] === 'categorical' || AppState.types[c] === 'datetime');
@@ -708,13 +718,19 @@ function updateVizPreview() {
 
     const { chartData, extraOptions } = prepareChartRenderData(AppState.dataset, type, xCol, yCol, agg);
 
+    const isDistribution = ['histogram', 'frequencyPolygon', 'cumulativeDistribution'].includes(type);
+    const isScatterLike = ['scatter', 'bubble', 'regressionScatter'].includes(type);
+    const col1Header = isDistribution ? `${yCol} Bin` : xCol;
+    const col2Header = isDistribution ? 'Frequency (Count)' : isScatterLike ? yCol : `${agg.toUpperCase()}(${yCol})`;
+    const dec = typeof getDecimalPlaces === 'function' ? getDecimalPlaces() : 2;
+
     container.innerHTML = `
         <div style="width:100%;height:380px;position:relative;">
             <canvas id="vizCanvas"></canvas>
         </div>
         <div style="margin-top:16px;width:100%;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <h4 style="font-size:13px;color:var(--muted);"><i class="fa-solid fa-table"></i> Underlying Data Table (${chartData.labels.length} groups/bins)</h4>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <h4 style="font-size:13px;color:var(--muted);"><i class="fa-solid fa-table"></i> Underlying Data Table (${chartData.labels.length} ${isDistribution ? 'bins' : isScatterLike ? 'sampled points' : 'groups'})</h4>
                 <div style="display:flex;gap:6px;">
                     <button class="btn-sm" onclick="downloadVizData()"><i class="fa-solid fa-file-csv"></i> Download CSV</button>
                     <button class="btn-sm" onclick="downloadVizImage()"><i class="fa-solid fa-image"></i> Download PNG</button>
@@ -722,9 +738,9 @@ function updateVizPreview() {
             </div>
             <div class="data-table-container" style="max-height:180px;">
                 <table>
-                    <thead><tr><th>${xCol}</th><th>${agg.toUpperCase()}(${yCol})</th></tr></thead>
+                    <thead><tr><th>${escapeVizHtml(col1Header)}</th><th>${escapeVizHtml(col2Header)}</th></tr></thead>
                     <tbody>
-                        ${chartData.labels.map((l, i) => `<tr><td>${l}</td><td>${typeof chartData.values[i] === 'number' ? chartData.values[i].toLocaleString(undefined, { maximumFractionDigits: 2 }) : chartData.values[i]}</td></tr>`).join('')}
+                        ${chartData.labels.map((l, i) => `<tr><td>${escapeVizHtml(l)}</td><td>${typeof chartData.values[i] === 'number' ? chartData.values[i].toLocaleString(undefined, { maximumFractionDigits: dec }) : escapeVizHtml(chartData.values[i])}</td></tr>`).join('')}
                     </tbody>
                 </table>
             </div>
@@ -816,6 +832,7 @@ function pinAndStartOtherChart() {
     AppState.vizBoard = AppState.vizBoard || [];
     const spec = createChartSpecFromViz(AppState.currentVizData);
     AppState.vizBoard.push(spec);
+    if (typeof updateDatasetCard === 'function') updateDatasetCard();
     renderVizBoard();
 
     // Advance chart type / clear custom title so the user can build the next chart right away
@@ -915,12 +932,14 @@ function renderVizBoard() {
 function removeVizBoardChart(idx) {
     if (!AppState.vizBoard || idx < 0 || idx >= AppState.vizBoard.length) return;
     const removed = AppState.vizBoard.splice(idx, 1)[0];
+    if (typeof updateDatasetCard === 'function') updateDatasetCard();
     renderVizBoard();
     showToast(`Removed '${removed.title}'`);
 }
 
 function clearVizBoard() {
     AppState.vizBoard = [];
+    if (typeof updateDatasetCard === 'function') updateDatasetCard();
     renderVizBoard();
     showToast('Removed all added charts from Visualization Studio');
 }

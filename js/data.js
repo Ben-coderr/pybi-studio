@@ -5,11 +5,12 @@
 
 // ============ CSV PARSER ============
 function parseCSV(text) {
-    const lines = text.trim().split(/\r?\n/);
-    if (lines.length < 2) return { columns: [], data: [] };
+    const cleanText = String(text || '').replace(/^\uFEFF/, '').trim();
+    if (!cleanText) return { columns: [], data: [] };
 
-    // Auto-detect delimiter
-    const firstLine = lines[0];
+    // Auto-detect delimiter on first line
+    const firstNewline = cleanText.search(/\r?\n/);
+    const firstLine = firstNewline >= 0 ? cleanText.slice(0, firstNewline) : cleanText;
     const delims = [',', ';', '\t', '|'];
     let bestDelim = ',';
     let maxCols = 0;
@@ -18,42 +19,54 @@ function parseCSV(text) {
         if (count > maxCols) { maxCols = count; bestDelim = d; }
     }
 
-    function parseLine(line) {
-        const result = [];
-        let current = '';
-        let inQuotes = false;
-        for (let i = 0; i < line.length; i++) {
-            const char = line[i];
-            if (char === '"') {
-                if (inQuotes && i + 1 < line.length && line[i + 1] === '"') {
-                    current += '"';
-                    i++;
-                } else {
-                    inQuotes = !inQuotes;
-                }
-            } else if (char === bestDelim && !inQuotes) {
-                result.push(current.trim());
-                current = '';
+    // Parse full CSV respecting quotes and embedded newlines
+    const rows = [];
+    let currentRow = [];
+    let currentVal = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        if (ch === '"') {
+            if (inQuotes && i + 1 < cleanText.length && cleanText[i + 1] === '"') {
+                currentVal += '"';
+                i++;
             } else {
-                current += char;
+                inQuotes = !inQuotes;
             }
+        } else if (ch === bestDelim && !inQuotes) {
+            currentRow.push(currentVal.trim());
+            currentVal = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+            if (ch === '\r' && cleanText[i + 1] === '\n') i++;
+            currentRow.push(currentVal.trim());
+            if (currentRow.some(cell => cell !== '')) {
+                rows.push(currentRow);
+            }
+            currentRow = [];
+            currentVal = '';
+        } else {
+            currentVal += ch;
         }
-        result.push(current.trim());
-        return result;
+    }
+    currentRow.push(currentVal.trim());
+    if (currentRow.some(cell => cell !== '')) {
+        rows.push(currentRow);
     }
 
-    const headers = parseLine(lines[0]);
+    if (rows.length < 2) return { columns: [], data: [] };
+
+    const headers = rows[0];
     const data = [];
-    for (let i = 1; i < lines.length; i++) {
-        if (!lines[i].trim()) continue;
-        const values = parseLine(lines[i]);
+    for (let i = 1; i < rows.length; i++) {
+        const values = rows[i];
         if (values.length === headers.length) {
             const row = {};
             headers.forEach((h, idx) => {
-                let v = values[idx];
+                const v = values[idx];
                 if (v === '' || v === 'null' || v === 'NA' || v === 'NaN') {
                     row[h] = null;
-                } else if (!isNaN(v) && v.trim() !== '') {
+                } else if (!isNaN(Number(v)) && v.trim() !== '') {
                     row[h] = Number(v);
                 } else {
                     row[h] = v;
@@ -72,13 +85,26 @@ function detectTypes(columns, data) {
     columns.forEach(col => {
         const vals = sample.map(r => r[col]).filter(v => v !== null && v !== undefined && v !== '');
         if (vals.length === 0) { types[col] = 'categorical'; return; }
-        const allNum = vals.every(v => typeof v === 'number' || (!isNaN(v) && v !== ''));
+
+        const allBoolType = vals.every(v => typeof v === 'boolean');
+        if (allBoolType) { types[col] = 'boolean'; return; }
+
+        const boolVals = new Set(vals.map(v => String(v).trim().toLowerCase()));
+        if (boolVals.size <= 3 && [...boolVals].every(v => ['true', 'false', 'yes', 'no'].includes(v))) {
+            types[col] = 'boolean'; return;
+        }
+
+        const allNum = vals.every(v =>
+            (typeof v === 'number' && !isNaN(v)) ||
+            (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)))
+        );
         if (allNum) { types[col] = 'numeric'; return; }
+
         const datePattern = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}/;
         const allDate = vals.every(v => datePattern.test(String(v)));
         if (allDate) { types[col] = 'datetime'; return; }
-        const boolVals = new Set(vals.map(v => String(v).toLowerCase()));
-        if (boolVals.size <= 3 && [...boolVals].every(v => ['true','false','0','1','yes','no'].includes(v))) {
+
+        if (boolVals.size <= 3 && [...boolVals].every(v => ['0', '1'].includes(v))) {
             types[col] = 'boolean'; return;
         }
         types[col] = 'categorical';
@@ -152,7 +178,7 @@ function handleSqliteTablesUI(tables, activeTable) {
     const sel = document.getElementById('sqliteTableSelect');
     if (!wrap || !sel) return;
     if (Array.isArray(tables) && tables.length > 1) {
-        sel.innerHTML = tables.map(t => `<option value="${t}" ${t === activeTable ? 'selected' : ''}>${t}</option>`).join('');
+        sel.innerHTML = tables.map(t => `<option value="${escapeDataHtml(t)}" ${t === activeTable ? 'selected' : ''}>${escapeDataHtml(t)}</option>`).join('');
         wrap.style.display = 'block';
     } else {
         wrap.style.display = 'none';
@@ -166,11 +192,23 @@ async function loadSelectedSqliteTable() {
 }
 
 // ============ DATASET INITIALIZATION ============
+function syncAllDatasetViews() {
+    updateDatasetCard();
+    showImportPreview();
+    renderCleaning();
+    if (typeof renderExplorer === 'function') renderExplorer();
+    if (typeof populateVizSelects === 'function') populateVizSelects();
+    if (typeof populateKPISelects === 'function') populateKPISelects();
+    if (typeof initMLSelectors === 'function') initMLSelectors();
+}
+
 function setDataset(data, columns, name, types) {
     AppState.originalDataset = JSON.parse(JSON.stringify(data));
+    AppState.originalColumns = [...columns];
     AppState.workingDataset = data;
+    AppState.workingColumns = [...columns];
     AppState.dataset = data;
-    AppState.columns = columns;
+    AppState.columns = [...columns];
     AppState.datasetName = name;
     AppState.types = types || detectTypes(columns, data);
     AppState.opsLog = [];
@@ -179,14 +217,7 @@ function setDataset(data, columns, name, types) {
     const cleanedToggle = document.getElementById('useCleanedToggle');
     if (cleanedToggle) cleanedToggle.checked = true;
 
-    AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    showImportPreview();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
-    if (typeof populateVizSelects === 'function') populateVizSelects();
-    if (typeof populateKPISelects === 'function') populateKPISelects();
-    if (typeof initMLSelectors === 'function') initMLSelectors();
+    syncAllDatasetViews();
 
     showToast(`Loaded ${name} (${data.length.toLocaleString()} rows × ${columns.length} columns)`);
 }
@@ -195,20 +226,15 @@ function toggleCleaned() {
     if (!AppState.originalDataset) return;
     const useCleaned = document.getElementById('useCleanedToggle')?.checked ?? true;
     if (useCleaned) {
-        AppState.dataset = AppState.workingDataset || AppState.originalDataset;
+        AppState.dataset = AppState.workingDataset || JSON.parse(JSON.stringify(AppState.originalDataset));
+        AppState.columns = AppState.workingColumns ? [...AppState.workingColumns] : Object.keys(AppState.dataset[0] || {});
     } else {
-        AppState.workingDataset = AppState.dataset;
         AppState.dataset = JSON.parse(JSON.stringify(AppState.originalDataset));
+        AppState.columns = AppState.originalColumns ? [...AppState.originalColumns] : Object.keys(AppState.dataset[0] || {});
     }
-    AppState.columns = Object.keys(AppState.dataset[0] || {});
     AppState.types = detectTypes(AppState.columns, AppState.dataset);
-    updateDatasetCard();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
-    if (typeof populateVizSelects === 'function') populateVizSelects();
-    if (typeof populateKPISelects === 'function') populateKPISelects();
-    if (typeof initMLSelectors === 'function') initMLSelectors();
-    showToast(useCleaned ? 'Using cleaned dataset' : 'Viewing original dataset');
+    syncAllDatasetViews();
+    showToast(useCleaned ? 'Using cleaned working dataset' : 'Viewing original unmodified dataset');
 }
 
 // ============ DATASET EXPORT ENGINE ============
@@ -273,7 +299,8 @@ function showImportPreview() {
         `;
     }
 
-    renderDataTable('importTable', data, cols, 25);
+    const limit = typeof getPreviewRowLimit === 'function' ? getPreviewRowLimit() : 25;
+    renderDataTable('importTable', data, cols, limit);
 }
 
 // ============ DATA TABLE COMPONENT ============
@@ -288,8 +315,8 @@ function renderDataTable(containerId, data, columns, maxRows = 25) {
     const rows = data.slice(0, maxRows);
     let html = '<div class="data-table-container"><table><thead><tr>';
     columns.forEach(c => {
-        const type = AppState.types[c] || 'string';
-        html += `<th><div style="display:flex;align-items:center;gap:6px;"><span>${c}</span><span class="profile-card-type ${type}" style="font-size:9px;">${type}</span></div></th>`;
+        const type = AppState.types[c] || 'categorical';
+        html += `<th><div style="display:flex;align-items:center;gap:6px;"><span>${escapeDataHtml(c)}</span><span class="profile-card-type ${escapeDataHtml(type)}" style="font-size:9px;">${escapeDataHtml(type)}</span></div></th>`;
     });
     html += '</tr></thead><tbody>';
     rows.forEach(row => {
@@ -297,9 +324,11 @@ function renderDataTable(containerId, data, columns, maxRows = 25) {
         columns.forEach(c => {
             let v = row[c];
             if (v === null || v === undefined || v === '') {
-                v = '<span style="color:var(--red);opacity:.6;font-style:italic;">null</span>';
+                v = '<span style="color:var(--red);opacity:.7;font-style:italic;">null</span>';
             } else if (typeof v === 'number') {
-                v = v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+                v = v.toLocaleString(undefined, { maximumFractionDigits: typeof getDecimalPlaces === 'function' ? getDecimalPlaces() : 2 });
+            } else {
+                v = escapeDataHtml(v);
             }
             html += `<td>${v}</td>`;
         });
@@ -751,9 +780,9 @@ function renderCleaningMissing() {
                                     </td>
                                     <td>
                                         <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                                            <button class="btn-sm" onclick="applyQuickImpute('${escapeDataHtml(s.column)}', '${s.recommendedStrat}')">Use ${s.recommendedStrat}</button>
-                                            ${s.type !== 'numeric' ? `<button class="btn-sm" onclick="applyQuickImpute('${escapeDataHtml(s.column)}', 'constant', 'Unknown')">Use 'Unknown'</button>` : ''}
-                                            <button class="btn-sm" onclick="quickDropMissing('${escapeDataHtml(s.column)}')">Drop rows</button>
+                                            <button class="btn-sm" data-action="quick-impute" data-col="${escapeDataHtml(s.column)}" data-strat="${escapeDataHtml(s.recommendedStrat)}" onclick="applyQuickImpute(this.dataset.col, this.dataset.strat)">Use ${escapeDataHtml(s.recommendedStrat)}</button>
+                                            ${s.type !== 'numeric' ? `<button class="btn-sm" data-col="${escapeDataHtml(s.column)}" onclick="applyQuickImpute(this.dataset.col, 'constant', 'Unknown')">Use 'Unknown'</button>` : ''}
+                                            <button class="btn-sm" data-col="${escapeDataHtml(s.column)}" onclick="quickDropMissing(this.dataset.col)">Drop rows</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -845,9 +874,8 @@ function applyQuickImpute(column, strat, customValue = '') {
     }
     showToast(`Replaced ${outcome.imputed} cell(s) in ${column} with ${outcome.label}`);
     AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
+    AppState.workingColumns = [...AppState.columns];
+    syncAllDatasetViews();
 }
 
 function applyRecommendedMissingAll() {
@@ -865,9 +893,8 @@ function applyRecommendedMissingAll() {
         }
     });
     AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
+    AppState.workingColumns = [...AppState.columns];
+    syncAllDatasetViews();
     showToast(`Auto-fixed ${totalImputed} missing cell(s) across ${colsUpdated} column(s)`);
 }
 
@@ -904,21 +931,20 @@ function applyMissingStrategy() {
     }
 
     AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
+    AppState.workingColumns = [...AppState.columns];
+    syncAllDatasetViews();
 }
 
 function quickDropMissing(column) {
     if (!AppState.dataset) return;
     const before = AppState.dataset.length;
-    AppState.dataset = AppState.dataset.filter(r => r[column] !== null && r[column] !== undefined && r[column] !== '');
+    AppState.dataset = AppState.dataset.filter(r => !isMissingCellValue(r[column]));
     const dropped = before - AppState.dataset.length;
     AppState.opsLog.push({ type: 'Drop Missing', details: `Dropped ${dropped} rows in ${column}`, time: new Date().toLocaleTimeString() });
     showToast(`Dropped ${dropped} rows from ${column}`);
     AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    renderCleaning();
+    AppState.workingColumns = [...AppState.columns];
+    syncAllDatasetViews();
 }
 
 function renderCleaningDuplicates() {
@@ -973,9 +999,8 @@ function removeDuplicates() {
     AppState.opsLog.push({ type: 'Remove Duplicates', details: `Removed ${dropped} duplicate rows`, time: new Date().toLocaleTimeString() });
     showToast(`Removed ${dropped} duplicate rows`);
     AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
+    AppState.workingColumns = [...AppState.columns];
+    syncAllDatasetViews();
 }
 
 function renderCleaningColumns() {
@@ -989,9 +1014,9 @@ function renderCleaningColumns() {
         </div>
         <div class="columns-checklist" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:20px;">
             ${AppState.columns.map(c => `
-                <label class="checkbox-card" style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer;">
-                    <input type="checkbox" name="dropColCheckbox" value="${c}">
-                    <span>${c}</span>
+                <label class="checkbox-card" style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;cursor:pointer;">
+                    <input type="checkbox" name="dropColCheckbox" value="${escapeDataHtml(c)}">
+                    <span>${escapeDataHtml(c)}</span>
                 </label>
             `).join('')}
         </div>
@@ -1006,6 +1031,10 @@ function dropSelectedColumns() {
         showToast('Please select at least one column to drop', 'fa-triangle-exclamation');
         return;
     }
+    if (checked.length >= AppState.columns.length) {
+        showToast('Cannot drop every column in the dataset', 'fa-triangle-exclamation');
+        return;
+    }
     AppState.columns = AppState.columns.filter(c => !checked.includes(c));
     AppState.dataset = AppState.dataset.map(row => {
         const copy = { ...row };
@@ -1015,11 +1044,8 @@ function dropSelectedColumns() {
     AppState.opsLog.push({ type: 'Drop Columns', details: `Dropped columns: ${checked.join(', ')}`, time: new Date().toLocaleTimeString() });
     showToast(`Dropped ${checked.length} column(s)`);
     AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
-    if (typeof populateVizSelects === 'function') populateVizSelects();
-    if (typeof populateKPISelects === 'function') populateKPISelects();
+    AppState.workingColumns = [...AppState.columns];
+    syncAllDatasetViews();
 }
 
 function renderCleaningLog() {
@@ -1048,8 +1074,8 @@ function renderCleaningLog() {
                 <div class="step">
                     <div class="step-n done"><i class="fa-solid fa-check"></i></div>
                     <div>
-                        <b>${op.type}</b>
-                        <small>${op.details} · <i>${op.time}</i></small>
+                        <b>${escapeDataHtml(op.type)}</b>
+                        <small>${escapeDataHtml(op.details)} · <i>${escapeDataHtml(op.time)}</i></small>
                     </div>
                 </div>
             `;
@@ -1062,13 +1088,14 @@ function renderCleaningLog() {
 function resetCleaning() {
     if (!AppState.originalDataset) return;
     AppState.dataset = JSON.parse(JSON.stringify(AppState.originalDataset));
-    AppState.columns = Object.keys(AppState.dataset[0] || {});
+    AppState.columns = AppState.originalColumns ? [...AppState.originalColumns] : Object.keys(AppState.dataset[0] || {});
     AppState.types = detectTypes(AppState.columns, AppState.dataset);
     AppState.opsLog = [];
     AppState.workingDataset = AppState.dataset;
-    updateDatasetCard();
-    renderCleaning();
-    if (typeof renderExplorer === 'function') renderExplorer();
+    AppState.workingColumns = [...AppState.columns];
+    const cleanedToggle = document.getElementById('useCleanedToggle');
+    if (cleanedToggle) cleanedToggle.checked = true;
+    syncAllDatasetViews();
     showToast('Reset data back to original state');
 }
 

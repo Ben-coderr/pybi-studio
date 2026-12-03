@@ -1,20 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" fill="none">
-  <defs>
-    <linearGradient id="pybiLogoGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6D8CFF"/>
-      <stop offset="100%" stop-color="#4B5FE2"/>
-    </linearGradient>
-    <linearGradient id="pybiBarGrad" x1="0" y1="0" x2="0" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#39C6D8"/>
-      <stop offset="100%" stop-color="#35C98B"/>
-    </linearGradient>
-    <filter id="logoGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#4B5FE2" flood-opacity="0.35"/>
-    </filter>
-  </defs>
-  <rect width="40" height="40" rx="12" fill="url(#pybiLogoGrad)" filter="url(#logoGlow)"/>
-  <path d="M11 29V11H20.5C24.0899 11 27 13.9101 27 17.5C27 21.0899 24.0899 24 20.5 24H16.5V29H11Z" fill="white" fill-opacity="0.95"/>
-  <rect x="16.5" y="15" width="4.5" height="4.5" rx="1" fill="#4B5FE2"/>
-  <circle cx="28" cy="12" r="2.5" fill="#39C6D8"/>
-  <path d="M28 29V25" stroke="#35C98B" stroke-width="2.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="40" height="40" fill="none">
+  <rect width="32" height="32" rx="7" fill="#F7F5F0"/>
+  <rect x="3" y="17" width="5.5" height="11" rx="1.5" fill="#1C2430"/>
+  <rect x="11" y="11" width="5.5" height="17" rx="1.5" fill="#1C2430"/>
+  <path d="M19.5 19.5 L23 23.5 L29.5 7.5" stroke="#0F766E" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

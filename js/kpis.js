@@ -4,12 +4,21 @@
    and live recalculated charts from the filtered records
    ==================================================================== */
 
+function escapeKpiHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function populateKPISelects() {
     const sel = document.getElementById('kpiColumn');
     if (!sel) return;
     sel.innerHTML = '<option value="(rows)">(rows - record count)</option>';
     AppState.columns.forEach(col => {
-        sel.innerHTML += `<option value="${col}">${col}</option>`;
+        sel.innerHTML += `<option value="${escapeKpiHtml(col)}">${escapeKpiHtml(col)}</option>`;
     });
 
     renderKPICards();
@@ -18,6 +27,10 @@ function populateKPISelects() {
 }
 
 function addKPI() {
+    if (!AppState.dataset || !AppState.dataset.length) {
+        showToast('Load a dataset first before adding a KPI', 'fa-triangle-exclamation');
+        return;
+    }
     const labelInput = document.getElementById('kpiLabel');
     const col = document.getElementById('kpiColumn').value;
     const op = document.getElementById('kpiOp').value;
@@ -32,6 +45,7 @@ function addKPI() {
 
     labelInput.value = '';
     renderKPICards();
+    if (typeof updateWorkflowStepMarks === 'function') updateWorkflowStepMarks();
     showToast(`Added KPI: ${label}`);
 }
 
@@ -106,7 +120,8 @@ function renderKPICards() {
                         val = Math.sqrt(variance);
                     }
                     if (typeof val === 'number') {
-                        val = val.toLocaleString(undefined, { maximumFractionDigits: AppState.settings.decimals || 2 });
+                        const dec = typeof getDecimalPlaces === 'function' ? getDecimalPlaces() : 2;
+                        val = val.toLocaleString(undefined, { maximumFractionDigits: dec });
                     }
                 }
             }
@@ -118,11 +133,11 @@ function renderKPICards() {
                     <i class="fa-solid fa-xmark"></i>
                 </button>
                 <div class="kpi-top">
-                    <span class="kpi-label">${kpi.label}</span>
+                    <span class="kpi-label">${escapeKpiHtml(kpi.label)}</span>
                     <span class="kpi-icon"><i class="fa-solid fa-gauge-high"></i></span>
                 </div>
-                <div class="kpi-value">${val}</div>
-                <div class="kpi-sub">${kpi.op.toUpperCase()}(${kpi.column}) · ${filtered.length.toLocaleString()} rows</div>
+                <div class="kpi-value">${escapeKpiHtml(val)}</div>
+                <div class="kpi-sub">${escapeKpiHtml(kpi.op.toUpperCase())}(${escapeKpiHtml(kpi.column)}) · ${filtered.length.toLocaleString()} rows</div>
             </div>
         `;
     });
@@ -172,14 +187,14 @@ function renderKPIFilters() {
         const activeVals = AppState.activeFilters[col] || [];
 
         html += `
-            <div style="background:var(--panel2);padding:10px 12px;border-radius:10px;border:1px solid var(--line);">
-                <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">${col}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            <div style="background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line);">
+                <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">${escapeKpiHtml(col)}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">
                     ${uniqueVals.map(val => {
                         const isSelected = activeVals.includes(val);
                         return `
-                            <button class="chip ${isSelected ? 'active' : ''}" style="cursor:pointer;border:1px solid ${isSelected ? 'var(--accent)' : 'transparent'};background:${isSelected ? 'rgba(109,140,255,0.3)' : 'var(--panel)'};" onclick="toggleKPIFilter('${col}', '${val}')">
-                                ${val}
+                            <button type="button" class="chip ${isSelected ? 'active' : ''}" data-col="${escapeKpiHtml(col)}" data-val="${escapeKpiHtml(val)}" style="cursor:pointer;border:1px solid ${isSelected ? 'var(--accent)' : 'var(--line)'};background:${isSelected ? 'var(--accent-soft)' : 'var(--panel)'};color:${isSelected ? 'var(--accent)' : 'var(--muted)'};" onclick="toggleKPIFilter(this.dataset.col, this.dataset.val)">
+                                ${escapeKpiHtml(val || '(empty)')}
                             </button>
                         `;
                     }).join('')}
@@ -225,19 +240,49 @@ function renderKPICharts() {
     const catCols = AppState.columns.filter(c => AppState.types[c] === 'categorical');
     const numCols = AppState.columns.filter(c => AppState.types[c] === 'numeric');
 
-    if (!catCols.length || !numCols.length) {
+    if (!numCols.length && !catCols.length) {
         container.innerHTML = '';
         return;
     }
 
+    if (!catCols.length && numCols.length) {
+        container.innerHTML = `
+            <div class="report-two-col">
+                <div class="card">
+                    <h3><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> Distribution of ${escapeKpiHtml(numCols[0])} (Filtered)</h3>
+                    <div style="height:300px;position:relative;margin-top:10px;"><canvas id="kpiChart1"></canvas></div>
+                </div>
+            </div>
+        `;
+        const prep = typeof prepareChartRenderData === 'function'
+            ? prepareChartRenderData(filtered, 'histogram', numCols[0], numCols[0], 'count')
+            : { chartData: { labels: [], values: [] }, extraOptions: {} };
+        renderChart('kpiChart1', 'histogram', prep.chartData.labels, prep.chartData.values, '', prep.extraOptions);
+        return;
+    }
+
+    if (!numCols.length && catCols.length) {
+        const aggCat = aggregateData(filtered, catCols[0], catCols[0], 'count');
+        container.innerHTML = `
+            <div class="report-two-col">
+                <div class="card">
+                    <h3><i class="fa-solid fa-chart-pie" style="color:var(--green);"></i> Distribution of ${escapeKpiHtml(catCols[0])} (Filtered)</h3>
+                    <div style="height:300px;position:relative;margin-top:10px;"><canvas id="kpiChart2"></canvas></div>
+                </div>
+            </div>
+        `;
+        renderChart('kpiChart2', 'doughnut', aggCat.labels, aggCat.values, '');
+        return;
+    }
+
     container.innerHTML = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="report-two-col">
             <div class="card">
-                <h3><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> ${numCols[0]} by ${catCols[0]} (Filtered)</h3>
+                <h3><i class="fa-solid fa-chart-simple" style="color:var(--accent);"></i> ${escapeKpiHtml(numCols[0])} by ${escapeKpiHtml(catCols[0])} (Filtered)</h3>
                 <div style="height:300px;position:relative;margin-top:10px;"><canvas id="kpiChart1"></canvas></div>
             </div>
             <div class="card">
-                <h3><i class="fa-solid fa-chart-pie" style="color:var(--green);"></i> Distribution of ${catCols[catCols.length > 1 ? 1 : 0]} (Filtered)</h3>
+                <h3><i class="fa-solid fa-chart-pie" style="color:var(--green);"></i> Distribution of ${escapeKpiHtml(catCols[catCols.length > 1 ? 1 : 0])} (Filtered)</h3>
                 <div style="height:300px;position:relative;margin-top:10px;"><canvas id="kpiChart2"></canvas></div>
             </div>
         </div>

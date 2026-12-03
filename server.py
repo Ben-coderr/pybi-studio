@@ -349,11 +349,22 @@ async def upload_file(file: UploadFile = File(...), table: Optional[str] = Query
         elif safe_filename.endswith('.json'):
             df = pd.read_json(save_path)
         else:
-            # Auto-detect CSV delimiter
-            try:
-                df = pd.read_csv(save_path, sep=None, engine='python')
-            except Exception:
-                df = pd.read_csv(save_path)
+            # Auto-detect CSV delimiter with encoding fallback
+            df = None
+            last_err = None
+            for enc in ('utf-8-sig', 'utf-8', 'latin-1'):
+                try:
+                    df = pd.read_csv(save_path, sep=None, engine='python', encoding=enc)
+                    break
+                except Exception as ex:
+                    last_err = ex
+                    try:
+                        df = pd.read_csv(save_path, encoding=enc)
+                        break
+                    except Exception as ex2:
+                        last_err = ex2
+            if df is None:
+                raise last_err or ValueError("Could not parse CSV file")
 
         types = detect_types(df)
         records = json.loads(df.to_json(orient='records', date_format='iso'))
@@ -688,8 +699,16 @@ async def compare_models(req: MLCompareRequest):
 
     try:
         df = pd.DataFrame(data)[[target] + list(predictors)].dropna()
+        if len(df) < 10:
+            raise HTTPException(status_code=400, detail="Insufficient non-null rows (at least 10 required for comparison)")
+
         X = pd.get_dummies(df[predictors], drop_first=True)
         y = df[target]
+
+        if task == 'regression' and not pd.api.types.is_numeric_dtype(y):
+            raise HTTPException(status_code=400, detail=f"Regression target '{target}' must be numeric")
+        if task != 'regression' and y.nunique() < 2:
+            raise HTTPException(status_code=400, detail=f"Classification target '{target}' must have at least 2 classes")
 
         X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=seed)
 
@@ -743,6 +762,8 @@ async def compare_models(req: MLCompareRequest):
                 })
 
         return {"task": task, "models": models}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -751,21 +772,27 @@ async def compare_models(req: MLCompareRequest):
 async def cluster_models(req: MLClusterRequest):
     data = req.data
     features = req.features or req.predictors
-    k = req.k
+    k = max(2, int(req.k or 3))
 
     if not data or not features:
         raise HTTPException(status_code=400, detail="Data and features are required")
 
     try:
-        df = pd.DataFrame(data)[list(features)].dropna()
-        X = df.values
+        df = pd.DataFrame(data)[list(features)].apply(pd.to_numeric, errors='coerce').dropna()
+        if len(df) < k:
+            raise HTTPException(status_code=400, detail=f"Need at least {k} complete numeric rows for K={k} clustering (found {len(df)})")
+        if df.shape[1] < 2:
+            raise HTTPException(status_code=400, detail="Select at least 2 numeric features for 2D PCA clustering")
+
+        scaler = StandardScaler()
+        X_scaled = scaler.fit_transform(df.values)
 
         kmeans = KMeans(n_clusters=k, random_state=42, n_init='auto')
-        clusters = kmeans.fit_predict(X).tolist()
+        clusters = kmeans.fit_predict(X_scaled).tolist()
 
-        # PCA 2D projection
+        # PCA 2D projection on scaled features
         pca = PCA(n_components=2)
-        X_2d = pca.fit_transform(X)
+        X_2d = pca.fit_transform(X_scaled)
         projected = [{"x": round(float(p[0]), 2), "y": round(float(p[1]), 2), "cluster": int(c)}
                      for p, c in zip(X_2d[:300], clusters[:300])]
 
@@ -773,9 +800,10 @@ async def cluster_models(req: MLClusterRequest):
 
         # Elbow inertia scan
         elbow = []
-        for test_k in range(2, 7):
+        max_elbow_k = min(7, len(df) + 1)
+        for test_k in range(2, max_elbow_k):
             km = KMeans(n_clusters=test_k, random_state=42, n_init='auto')
-            km.fit(X)
+            km.fit(X_scaled)
             elbow.append({"k": test_k, "inertia": round(float(km.inertia_), 2)})
 
         return {
@@ -785,6 +813,8 @@ async def cluster_models(req: MLClusterRequest):
             "projectedPoints": projected,
             "elbow": elbow
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -827,7 +857,8 @@ async def export_data(req: ExportRequest):
         raise HTTPException(status_code=400, detail="Data is required for export")
 
     fmt = req.format.lower()
-    base_name = req.filename or "pybi_export"
+    raw_name = os.path.basename(req.filename or "pybi_export").strip()
+    base_name = "".join(c if (c.isalnum() or c in ('-', '_')) else '_' for c in raw_name) or "pybi_export"
     df = pd.DataFrame(req.data)
 
     tmp_dir = tempfile.gettempdir()
@@ -867,11 +898,13 @@ async def get_settings():
 
     return {
         "mode": "midnight",
-        "accent": "Indigo",
+        "accent": "Teal",
         "brandName": "PyBI Studio",
         "brandTagline": "BI · ML Workspace",
         "previewRows": 25,
-        "decimals": 2
+        "decimals": 2,
+        "defaultSeed": 42,
+        "defaultTestSplit": 20
     }
 
 

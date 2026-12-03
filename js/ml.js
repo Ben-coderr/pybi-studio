@@ -251,7 +251,7 @@ function renderSelectedMLAlgoGuide() {
                 </div>
                 <span class="guide-badge">${info.badge}</span>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="report-two-col">
                 <div class="guide-block">
                     <strong><i class="fa-solid fa-microchip"></i> How This Model Works</strong>
                     ${info.overview}
@@ -313,15 +313,18 @@ async function trainModel() {
             return;
         }
     } catch (e) {
-        console.warn('Backend ML training fallback:', e);
+        const msg = e?.message || 'Model training failed';
+        resultsDiv.innerHTML = `<div class="alert error"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Cannot train model:</b> ${escapeAppHtml(msg)}</div></div>`;
+        showToast(msg, 'fa-triangle-exclamation');
+        return;
     }
 
-    // Client-side fallback using real data correlations when backend is offline
+    // Client-side fallback only when FastAPI backend is offline
     setTimeout(() => {
         const simRes = computeClientMLFallback(task, algorithm, target, predictors);
         displayMLResults(simRes, target, task, predictors, algorithm);
-        showToast('Model evaluated in client mode!');
-    }, 500);
+        showToast('Model evaluated in offline client mode!');
+    }, 350);
 }
 
 function displayMLResults(res, target, task, predictors, algorithmKey) {
@@ -406,7 +409,7 @@ function displayMLResults(res, target, task, predictors, algorithmKey) {
             </div>
 
             <!-- Charts Row: Feature Importance & Actual vs Predicted / Confusion Matrix -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;">
+            <div class="report-two-col" style="margin-top:20px;">
                 <div class="card" style="padding:16px;margin-bottom:0;">
                     <div class="guide-card-title" style="margin-bottom:10px;"><i class="fa-solid fa-ranking-star"></i> Feature Importance</div>
                     ${topFeatures.length && totalImp > 0 ? `<div style="height:240px;position:relative;"><canvas id="mlFeatureChart"></canvas></div>` : `<p class="text-muted">Kernel models (SVR/SVC/Naive Bayes) evaluate features non-linearly without linear weights. Inspect prediction accuracy and residuals on the right.</p>`}
@@ -472,6 +475,7 @@ function displayMLResults(res, target, task, predictors, algorithmKey) {
     `;
 
     resultsDiv.innerHTML = html;
+    if (typeof updateWorkflowStepMarks === 'function') updateWorkflowStepMarks();
 
     if (topFeatures.length && totalImp > 0) {
         renderChart(
@@ -597,7 +601,10 @@ async function runModelComparison() {
             return;
         }
     } catch (e) {
-        console.warn('Backend compare fallback:', e);
+        const msg = e?.message || 'Model comparison failed';
+        container.innerHTML = `<div class="alert error"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Cannot compare models:</b> ${escapeAppHtml(msg)}</div></div>`;
+        showToast(msg, 'fa-triangle-exclamation');
+        return;
     }
 
     setTimeout(() => {
@@ -669,6 +676,7 @@ function renderCompareTable(models, task, target = '', predictors = []) {
         </div>
     `;
     container.innerHTML = html;
+    if (typeof updateWorkflowStepMarks === 'function') updateWorkflowStepMarks();
 }
 
 // ============ TAB 3: CLUSTERING ============
@@ -739,7 +747,10 @@ async function runClustering() {
             return;
         }
     } catch (e) {
-        console.warn('Backend cluster fallback:', e);
+        const msg = e?.message || 'Clustering failed';
+        resultsDiv.innerHTML = `<div class="alert error"><i class="fa-solid fa-triangle-exclamation"></i><div><b>Cannot run clustering:</b> ${escapeAppHtml(msg)}</div></div>`;
+        showToast(msg, 'fa-triangle-exclamation');
+        return;
     }
 
     setTimeout(() => {
@@ -784,12 +795,12 @@ function displayClusterResults(res, features = []) {
                 <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Cluster Sizes</span></div><div class="kpi-value" style="font-size:16px;">${res.clusterSizes.join(' · ')}</div></div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
-                <div class="card" style="padding:16px;">
+            <div class="report-two-col">
+                <div class="card" style="padding:16px;margin-bottom:0;">
                     <div class="guide-card-title" style="margin-bottom:10px;"><i class="fa-solid fa-chart-line"></i> Elbow Scan (Optimal K)</div>
                     <div style="height:260px;position:relative;"><canvas id="mlElbowChart"></canvas></div>
                 </div>
-                <div class="card" style="padding:16px;">
+                <div class="card" style="padding:16px;margin-bottom:0;">
                     <div class="guide-card-title" style="margin-bottom:10px;"><i class="fa-solid fa-circle-dot"></i> 2D PCA Cluster Projection</div>
                     <div style="height:260px;position:relative;"><canvas id="mlClusterScatter"></canvas></div>
                 </div>
@@ -798,6 +809,7 @@ function displayClusterResults(res, features = []) {
     `;
 
     resultsDiv.innerHTML = html;
+    if (typeof updateWorkflowStepMarks === 'function') updateWorkflowStepMarks();
 
     if (res.elbow) {
         renderChart('mlElbowChart', 'line', res.elbow.map(e => `K=${e.k}`), res.elbow.map(e => e.inertia), 'Inertia vs Number of Clusters');
@@ -806,26 +818,39 @@ function displayClusterResults(res, features = []) {
     if (res.projectedPoints) {
         const scatterCtx = document.getElementById('mlClusterScatter');
         if (scatterCtx) {
+            if (typeof chartInstances !== 'undefined' && chartInstances['mlClusterScatter']) {
+                chartInstances['mlClusterScatter'].destroy();
+                delete chartInstances['mlClusterScatter'];
+            }
             const existingChart = Chart.getChart(scatterCtx);
             if (existingChart) existingChart.destroy();
+            const theme = typeof getChartThemeTokens === 'function'
+                ? getChartThemeTokens()
+                : { gridMain: 'rgba(37,51,74,0.4)', muted: '#9aa8bf', palette: CHART_PALETTE };
             const datasets = Array.from({ length: res.k }, (_, cIdx) => ({
                 label: `Cluster ${cIdx + 1}`,
                 data: res.projectedPoints.filter(p => p.cluster === cIdx).map(p => ({ x: p.x, y: p.y })),
-                backgroundColor: CHART_PALETTE[cIdx % CHART_PALETTE.length],
+                backgroundColor: theme.palette[cIdx % theme.palette.length],
                 pointRadius: 5
             }));
-            new Chart(scatterCtx.getContext('2d'), {
+            const inst = new Chart(scatterCtx.getContext('2d'), {
                 type: 'scatter',
                 data: { datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: theme.muted, font: { family: 'Inter', size: 11 } } }
+                    },
                     scales: {
-                        x: { grid: { color: 'rgba(37,51,74,0.4)' }, ticks: { color: '#9aa8bf' } },
-                        y: { grid: { color: 'rgba(37,51,74,0.4)' }, ticks: { color: '#9aa8bf' } }
+                        x: { grid: { color: theme.gridMain }, ticks: { color: theme.muted } },
+                        y: { grid: { color: theme.gridMain }, ticks: { color: theme.muted } }
                     }
                 }
             });
+            if (typeof chartInstances !== 'undefined') {
+                chartInstances['mlClusterScatter'] = inst;
+            }
         }
     }
 }

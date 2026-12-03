@@ -5,12 +5,41 @@
 
 const chartInstances = {};
 
-const CHART_PALETTE = [
-    '#6d8cff', '#39c6d8', '#a78bfa', '#35c98b', '#f5ad55',
-    '#fb7185', '#f472b6', '#94a3b8', '#38bdf8', '#818cf8'
+const BASE_CHART_PALETTE = [
+    '#2bb3a1', '#5b7cfa', '#a855f7', '#d97706', '#e11d48',
+    '#0ea5e9', '#10b981', '#8b5cf6', '#94a3b8', '#64748b'
 ];
 
+let CHART_PALETTE = [...BASE_CHART_PALETTE];
+
+function getChartThemeTokens() {
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
+    const readVar = (name, fallback) => {
+        const val = cs ? cs.getPropertyValue(name).trim() : '';
+        return val || fallback;
+    };
+    const panel = readVar('--panel', '#131e31');
+    const line = readVar('--line', '#25334a');
+    const text = readVar('--text', '#edf3ff');
+    const muted = readVar('--muted', '#9aa8bf');
+    const accent = readVar('--accent', '#2dd4bf');
+
+    CHART_PALETTE = [accent, ...BASE_CHART_PALETTE.filter(c => c.toLowerCase() !== accent.toLowerCase())];
+
+    return {
+        panel,
+        line,
+        text,
+        muted,
+        accent,
+        gridMain: line.startsWith('#') ? hexAlpha(line, 0.55) : 'rgba(148,163,184,0.22)',
+        gridSubtle: line.startsWith('#') ? hexAlpha(line, 0.35) : 'rgba(148,163,184,0.14)',
+        palette: CHART_PALETTE
+    };
+}
+
 function getChartColors(count) {
+    getChartThemeTokens();
     const colors = [];
     for (let i = 0; i < count; i++) {
         colors.push(CHART_PALETTE[i % CHART_PALETTE.length]);
@@ -19,34 +48,37 @@ function getChartColors(count) {
 }
 
 function getChartColorsAlpha(count, alpha) {
-    return getChartColors(count).map(hex => {
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        return `rgba(${r},${g},${b},${alpha})`;
-    });
+    return getChartColors(count).map(hex => hexAlpha(hex, alpha));
 }
 
 function hexAlpha(hex, alpha) {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
+    if (!hex || !hex.startsWith('#') || (hex.length !== 7 && hex.length !== 4)) {
+        return `rgba(109,140,255,${alpha})`;
+    }
+    let h = hex;
+    if (h.length === 4) {
+        h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+    }
+    const r = parseInt(h.slice(1, 3), 16);
+    const g = parseInt(h.slice(3, 5), 16);
+    const b = parseInt(h.slice(5, 7), 16);
     return `rgba(${r},${g},${b},${alpha})`;
 }
 
 function defaultGridScales(stackedX = false, stackedY = false) {
+    const theme = getChartThemeTokens();
     return {
         x: {
             stacked: stackedX,
-            grid: { color: 'rgba(37,51,74,0.45)', drawBorder: false },
-            ticks: { color: '#9aa8bf', font: { family: 'Inter', size: 11 }, maxRotation: 45 }
+            grid: { color: theme.gridMain, drawBorder: false },
+            ticks: { color: theme.muted, font: { family: 'Plus Jakarta Sans', size: 11 }, maxRotation: 45 }
         },
         y: {
             stacked: stackedY,
-            grid: { color: 'rgba(37,51,74,0.3)', drawBorder: false },
+            grid: { color: theme.gridSubtle, drawBorder: false },
             ticks: {
-                color: '#9aa8bf',
-                font: { family: 'Inter', size: 11 },
+                color: theme.muted,
+                font: { family: 'Plus Jakarta Sans', size: 11 },
                 callback: v => typeof v === 'number' ? v.toLocaleString() : v
             }
         }
@@ -63,6 +95,7 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return null;
     const ctx = canvas.getContext('2d');
+    const theme = getChartThemeTokens();
     const safeLabels = Array.isArray(labels) ? labels : [];
     const safeData = Array.isArray(data) ? data.map(v => (typeof v === 'number' && !isNaN(v) ? v : 0)) : [];
     const count = safeData.length;
@@ -95,7 +128,7 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
                     display: showLegendDefault,
                     position: 'bottom',
                     labels: {
-                        color: '#9aa8bf',
+                        color: theme.muted,
                         font: { family: 'Inter', size: 11 },
                         padding: 14,
                         usePointStyle: true,
@@ -105,16 +138,16 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
                 title: {
                     display: !!title,
                     text: title,
-                    color: '#edf3ff',
+                    color: theme.text,
                     font: { family: 'Inter', size: 14, weight: 700 },
                     padding: { bottom: 14 }
                 },
                 tooltip: {
-                    backgroundColor: '#131e31',
-                    borderColor: '#25334a',
+                    backgroundColor: theme.panel,
+                    borderColor: theme.line,
                     borderWidth: 1,
-                    titleColor: '#edf3ff',
-                    bodyColor: '#9aa8bf',
+                    titleColor: theme.text,
+                    bodyColor: theme.muted,
                     titleFont: { family: 'Inter', weight: 600 },
                     bodyFont: { family: 'Inter' },
                     cornerRadius: 8,
@@ -146,7 +179,7 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
                     ? getChartColors(count)
                     : (type === 'frequencyPolygon' ? CHART_PALETTE[1] : CHART_PALETTE[0]),
                 borderWidth: isBarLike ? 1 : 2.5,
-                borderRadius: type === 'histogram' ? 2 : (isBarLike ? 6 : 0),
+                borderRadius: type === 'histogram' ? 2 : (isBarLike ? 4 : 0),
                 barPercentage: type === 'histogram' ? 0.98 : 0.78,
                 categoryPercentage: type === 'histogram' ? 0.98 : 0.82,
                 fill: isArea,
@@ -154,7 +187,7 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
                 tension: (isStepped || type === 'frequencyPolygon') ? 0 : 0.38,
                 pointRadius: isBarLike ? 0 : (type === 'frequencyPolygon' ? 5 : 3.5),
                 pointBackgroundColor: type === 'frequencyPolygon' ? CHART_PALETTE[1] : CHART_PALETTE[0],
-                pointBorderColor: '#131e31',
+                pointBorderColor: theme.panel,
                 pointBorderWidth: 2,
                 pointHoverRadius: 6
             }]
@@ -301,15 +334,17 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
                     borderColor: CHART_PALETTE[0],
                     borderWidth: 1,
                     barPercentage: 0.45,
+                    grouped: false,
                     order: 1
                 },
                 {
                     label: 'Target Benchmark',
                     data: targets,
-                    backgroundColor: 'rgba(154,168,191,0.16)',
-                    borderColor: 'rgba(245,173,85,0.65)',
-                    borderWidth: 1,
+                    backgroundColor: 'rgba(154,168,191,0.18)',
+                    borderColor: 'rgba(245,173,85,0.75)',
+                    borderWidth: 1.5,
                     barPercentage: 0.85,
+                    grouped: false,
                     order: 2
                 }
             ]
@@ -317,8 +352,6 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
         const maxTarget = Math.max(...targets, maxVal, 1);
         config.options.indexAxis = 'y';
         config.options.scales = defaultGridScales(false, false);
-        config.options.scales.x.stacked = false;
-        config.options.scales.y.stacked = true;
         config.options.scales.x.suggestedMax = maxTarget * 1.08;
 
     // 9. Funnel Chart (centered symmetric floating bars)
@@ -340,7 +373,7 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
         config.options.indexAxis = 'y';
         config.options.scales = {
             x: { display: false },
-            y: { grid: { display: false }, ticks: { color: '#edf3ff', font: { family: 'Inter', size: 11, weight: 600 } } }
+            y: { grid: { display: false }, ticks: { color: theme.text, font: { family: 'Inter', size: 11, weight: 600 } } }
         };
         config.options.plugins.tooltip.callbacks = {
             label: (ctx) => {
@@ -457,8 +490,8 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
             labels: safeLabels,
             datasets: [{
                 data: safeData.map(v => Math.abs(v)),
-                backgroundColor: getChartColorsAlpha(count, 0.82),
-                borderColor: '#131e31',
+                backgroundColor: getChartColorsAlpha(count, 0.84),
+                borderColor: theme.panel,
                 borderWidth: 2,
                 hoverOffset: 6
             }]
@@ -472,8 +505,8 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
         } else if (type === 'polarArea') {
             config.options.scales = {
                 r: {
-                    grid: { color: 'rgba(37,51,74,0.4)' },
-                    ticks: { color: '#9aa8bf', backdropColor: 'transparent' }
+                    grid: { color: theme.gridMain },
+                    ticks: { color: theme.muted, backdropColor: 'transparent' }
                 }
             };
         }
@@ -495,10 +528,10 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
         };
         config.options.scales = {
             r: {
-                angleLines: { color: 'rgba(37,51,74,0.5)' },
-                grid: { color: 'rgba(37,51,74,0.35)' },
-                pointLabels: { color: '#9aa8bf', font: { family: 'Inter', size: 11 } },
-                ticks: { color: '#9aa8bf', backdropColor: 'transparent' }
+                angleLines: { color: theme.gridMain },
+                grid: { color: theme.gridSubtle },
+                pointLabels: { color: theme.muted, font: { family: 'Inter', size: 11 } },
+                ticks: { color: theme.muted, backdropColor: 'transparent' }
             }
         };
 
@@ -563,7 +596,7 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
                     pointRadius: 6,
                     pointStyle: 'rectRot',
                     pointBackgroundColor: '#f5ad55',
-                    pointBorderColor: '#131e31',
+                    pointBorderColor: theme.panel,
                     order: 1
                 },
                 {
@@ -587,6 +620,14 @@ function renderChart(canvasId, type, labels, data, title, options = {}) {
             ]
         };
         config.options.scales = defaultGridScales(false, false);
+        config.options.plugins.tooltip.callbacks = {
+            label: (ctx) => {
+                if (Array.isArray(ctx.raw)) {
+                    return `${ctx.dataset.label}: ${ctx.raw[0].toLocaleString()} – ${ctx.raw[1].toLocaleString()}`;
+                }
+                return `${ctx.dataset.label}: ${Number(ctx.parsed.y).toLocaleString()}`;
+            }
+        };
 
     // 25. Min-Max Range & Mean
     } else if (type === 'errorBarRange') {
@@ -778,6 +819,7 @@ function renderMultiChart(canvasId, type, labels, datasets, title, options = {})
     const canvas = document.getElementById(canvasId);
     if (!canvas) return null;
     const ctx = canvas.getContext('2d');
+    const theme = getChartThemeTokens();
 
     const chartDatasets = datasets.map((ds, i) => ({
         label: ds.label,
@@ -790,7 +832,7 @@ function renderMultiChart(canvasId, type, labels, datasets, title, options = {})
         tension: 0.4,
         pointRadius: type === 'line' ? 3 : 0,
         pointBackgroundColor: CHART_PALETTE[i % CHART_PALETTE.length],
-        pointBorderColor: '#131e31',
+        pointBorderColor: theme.panel,
         pointBorderWidth: 2,
         order: ds.order || 0,
         type: ds.type || undefined
@@ -808,21 +850,21 @@ function renderMultiChart(canvasId, type, labels, datasets, title, options = {})
                 legend: {
                     display: true,
                     position: 'bottom',
-                    labels: { color: '#9aa8bf', font: { family: 'Inter', size: 11 }, padding: 16, usePointStyle: true }
+                    labels: { color: theme.muted, font: { family: 'Inter', size: 11 }, padding: 16, usePointStyle: true }
                 },
                 title: {
                     display: !!title,
                     text: title,
-                    color: '#edf3ff',
+                    color: theme.text,
                     font: { family: 'Inter', size: 14, weight: 700 },
                     padding: { bottom: 16 }
                 },
                 tooltip: {
-                    backgroundColor: '#131e31',
-                    borderColor: '#25334a',
+                    backgroundColor: theme.panel,
+                    borderColor: theme.line,
                     borderWidth: 1,
-                    titleColor: '#edf3ff',
-                    bodyColor: '#9aa8bf',
+                    titleColor: theme.text,
+                    bodyColor: theme.muted,
                     cornerRadius: 8,
                     padding: 10
                 }

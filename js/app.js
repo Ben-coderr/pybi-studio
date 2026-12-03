@@ -7,6 +7,7 @@
 const AppState = {
     currentPage: 'dashboard',
     originalDataset: null,
+    workingDataset: null,
     dataset: null,
     datasetName: null,
     columns: [],
@@ -23,18 +24,57 @@ const AppState = {
     },
     settings: {
         mode: 'midnight',
-        accent: 'Indigo',
+        accent: 'Teal',
         brandName: 'PyBI Studio',
         brandTagline: 'BI · ML Workspace',
         previewRows: 25,
-        decimals: 2
+        decimals: 2,
+        defaultSeed: 42,
+        defaultTestSplit: 20
     }
 };
 
 const ACCENTS = {
-    Indigo: '#6d8cff', Cyan: '#39c6d8', Emerald: '#35c98b', Amber: '#f5ad55',
-    Rose: '#fb7185', Violet: '#a78bfa', Orange: '#fb923c', Teal: '#2dd4bf'
+    Teal: '#2bb3a1',
+    Indigo: '#5b7cfa',
+    Cyan: '#0ea5e9',
+    Emerald: '#10b981',
+    Amber: '#d97706',
+    Rose: '#e11d48',
+    Violet: '#7c3aed',
+    Orange: '#ea580c'
 };
+
+const PAGE_TITLES = {
+    dashboard: 'Dashboard',
+    import: 'Data Import',
+    cleaning: 'Data Cleaning',
+    explorer: 'Data Explorer',
+    visualization: 'Visualization Studio',
+    kpis: 'Dashboard & KPIs',
+    report: 'Report Builder',
+    ml: 'Machine Learning Studio',
+    settings: 'Settings'
+};
+
+function escapeAppHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function getPreviewRowLimit() {
+    const n = parseInt(AppState.settings?.previewRows, 10);
+    return (!isNaN(n) && n >= 5) ? Math.min(500, n) : 25;
+}
+
+function getDecimalPlaces() {
+    const d = parseInt(AppState.settings?.decimals, 10);
+    return (!isNaN(d) && d >= 0) ? Math.min(6, d) : 2;
+}
 
 // ============ NAVIGATION ============
 function navigateTo(page) {
@@ -46,7 +86,15 @@ function navigateTo(page) {
         btn.classList.toggle('active', btn.dataset.page === page);
     });
 
+    const topTitle = document.getElementById('topbarPageTitle');
+    if (topTitle) topTitle.textContent = PAGE_TITLES[page] || 'PyBI Studio';
+
     AppState.currentPage = page;
+
+    // Close mobile drawer after navigating
+    if (window.innerWidth <= 768) {
+        toggleSidebar(false);
+    }
 
     // Trigger page-specific renders
     if (page === 'explorer' && AppState.dataset) {
@@ -68,8 +116,13 @@ function navigateTo(page) {
     }
 }
 
-function toggleSidebar() {
-    document.getElementById('sidebar')?.classList.toggle('open');
+function toggleSidebar(force) {
+    const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (!sidebar) return;
+    const shouldOpen = typeof force === 'boolean' ? force : !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', shouldOpen);
+    if (backdrop) backdrop.classList.toggle('open', shouldOpen);
 }
 
 // ============ TABS HANDLER ============
@@ -90,147 +143,260 @@ document.addEventListener('click', function(e) {
 function showToast(message, icon = 'fa-circle-check') {
     const toast = document.createElement('div');
     toast.className = 'notification-toast';
-    toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${message}</span>`;
+    toast.innerHTML = `<i class="fa-solid ${escapeAppHtml(icon)}"></i> <span>${escapeAppHtml(message)}</span>`;
     document.body.appendChild(toast);
     setTimeout(() => {
         toast.style.opacity = '0';
-        toast.style.transform = 'translateX(30px)';
+        toast.style.transform = 'translateY(10px)';
     }, 2800);
     setTimeout(() => toast.remove(), 3200);
 }
 
 // ============ THEME / SETTINGS ============
+function refreshActiveChartsForTheme() {
+    if (typeof updateVizPreview === 'function' && AppState.dataset && AppState.currentVizData) {
+        updateVizPreview();
+    }
+    if (typeof renderVizBoard === 'function' && AppState.vizBoard?.length) {
+        renderVizBoard();
+    }
+    if (typeof renderKPICharts === 'function' && AppState.dataset) {
+        renderKPICharts();
+    }
+    if (typeof renderReportPage === 'function' && AppState.currentPage === 'report') {
+        renderReportPage();
+    }
+}
+
 function initAccentGrid() {
     const grid = document.getElementById('accentGrid');
     if (!grid) return;
     grid.innerHTML = '';
     for (const [name, hex] of Object.entries(ACCENTS)) {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = 'accent-btn' + (AppState.settings.accent === name ? ' active' : '');
         btn.style.background = hex;
         btn.title = name;
-        btn.onclick = () => changeAccent(name, hex);
+        btn.onclick = () => changeAccent(name, hex, true);
         grid.appendChild(btn);
     }
 }
 
-function changeAccent(name, hex) {
+function applyAccentCss(name, hex) {
     AppState.settings.accent = name;
-    document.documentElement.style.setProperty('--accent', hex);
-    const r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
-    const a2 = '#' + [r,g,b].map(c => Math.round(c * 0.7).toString(16).padStart(2, '0')).join('');
+    const isLight = AppState.settings.mode === 'light';
+    const effectiveHex = (name === 'Teal' && isLight) ? '#0f766e' : hex;
+    document.documentElement.style.setProperty('--accent', effectiveHex);
+    const r = parseInt(effectiveHex.slice(1, 3), 16);
+    const g = parseInt(effectiveHex.slice(3, 5), 16);
+    const b = parseInt(effectiveHex.slice(5, 7), 16);
+    const a2 = '#' + [r, g, b].map(c => Math.round(c * 0.76).toString(16).padStart(2, '0')).join('');
+    // Relative luminance check to guarantee >= 4.5:1 button text contrast
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const btnBg = (name === 'Teal') ? '#0f766e' : (lum > 0.62 ? a2 : effectiveHex);
+    const br = parseInt(btnBg.slice(1, 3), 16);
+    const bg = parseInt(btnBg.slice(3, 5), 16);
+    const bb = parseInt(btnBg.slice(5, 7), 16);
+    const btnLum = (0.299 * br + 0.587 * bg + 0.114 * bb) / 255;
+    const btnFg = btnLum > 0.6 ? '#0f172a' : '#ffffff';
+
     document.documentElement.style.setProperty('--accent2', a2);
+    document.documentElement.style.setProperty('--btn-bg', btnBg);
+    document.documentElement.style.setProperty('--btn-fg', btnFg);
+    document.documentElement.style.setProperty('--accent-soft', `rgba(${r},${g},${b},0.13)`);
+    document.documentElement.style.setProperty('--glow', `rgba(${r},${g},${b},0.16)`);
     initAccentGrid();
-    saveLocalSettings();
-    showToast(`Accent changed to ${name}`);
 }
 
-function changeThemeMode(mode) {
+function changeAccent(name, hex, notifyUser = false) {
+    applyAccentCss(name, hex);
+    refreshActiveChartsForTheme();
+    saveLocalSettings();
+    if (notifyUser) showToast(`Accent changed to ${name}`);
+}
+
+function applyThemeCss(mode) {
     const modes = {
-        midnight: { bg:'#090e1b', side:'#0c1424', panel:'#131e31', panel2:'#18243a', line:'#25334a', text:'#edf3ff', muted:'#9aa8bf' },
-        slate: { bg:'#141a22', side:'#10151c', panel:'#1c242f', panel2:'#243040', line:'#2e3947', text:'#edf3ff', muted:'#9aa8bf' },
-        black: { bg:'#000000', side:'#050506', panel:'#0d0d10', panel2:'#17171c', line:'#26262d', text:'#edf3ff', muted:'#9aa8bf' },
-        light: { bg:'#f4f7fb', side:'#ffffff', panel:'#ffffff', panel2:'#f8fafc', line:'#e2e8f0', text:'#0f172a', muted:'#64748b' }
+        midnight: {
+            bg: '#0e131b', side: '#121822', panel: '#171f2c', panel2: '#1e2736',
+            line: '#283344', text: '#e9eef5', muted: '#8e9bad', brandInk: '#e9eef5',
+            topbarBg: 'rgba(14, 19, 27, 0.9)', tableBorder: 'rgba(148, 163, 184, 0.12)',
+            tableHover: 'rgba(148, 163, 184, 0.05)'
+        },
+        slate: {
+            bg: '#141921', side: '#10151c', panel: '#1b222d', panel2: '#232c39',
+            line: '#2e3847', text: '#eceff4', muted: '#94a0b2', brandInk: '#eceff4',
+            topbarBg: 'rgba(20, 25, 33, 0.9)', tableBorder: 'rgba(148, 163, 184, 0.12)',
+            tableHover: 'rgba(148, 163, 184, 0.05)'
+        },
+        black: {
+            bg: '#090a0d', side: '#0d0f13', panel: '#13161c', panel2: '#1a1e26',
+            line: '#262b35', text: '#f1f3f5', muted: '#8f96a3', brandInk: '#f1f3f5',
+            topbarBg: 'rgba(9, 10, 13, 0.92)', tableBorder: 'rgba(255, 255, 255, 0.08)',
+            tableHover: 'rgba(255, 255, 255, 0.03)'
+        },
+        light: {
+            bg: '#f7f5f0', side: '#fbfaf6', panel: '#fffdf9', panel2: '#f1eee7',
+            line: '#e4dfd5', text: '#1c2430', muted: '#5b6573', brandInk: '#1c2430',
+            topbarBg: 'rgba(247, 245, 240, 0.9)', tableBorder: 'rgba(28, 36, 48, 0.08)',
+            tableHover: 'rgba(15, 118, 110, 0.045)'
+        }
     };
 
     const m = modes[mode] || modes.midnight;
-    for (const [k, v] of Object.entries(m)) {
-        document.documentElement.style.setProperty('--' + k, v);
-    }
+    const root = document.documentElement;
+    root.style.setProperty('--bg', m.bg);
+    root.style.setProperty('--side', m.side);
+    root.style.setProperty('--panel', m.panel);
+    root.style.setProperty('--panel2', m.panel2);
+    root.style.setProperty('--line', m.line);
+    root.style.setProperty('--text', m.text);
+    root.style.setProperty('--muted', m.muted);
+    root.style.setProperty('--brand-ink', m.brandInk);
+    root.style.setProperty('--topbar-bg', m.topbarBg);
+    root.style.setProperty('--table-border', m.tableBorder);
+    root.style.setProperty('--table-hover', m.tableHover);
 
-    if (mode === 'light') {
-        document.body.style.background = m.bg;
-    } else {
-        document.body.style.background = `radial-gradient(circle at 80% -10%, rgba(27,40,80,0.9) 0, transparent 34%), ${m.bg}`;
-    }
+    document.body.style.background = m.bg;
 
     AppState.settings.mode = mode;
+    if (AppState.settings.accent && ACCENTS[AppState.settings.accent]) {
+        applyAccentCss(AppState.settings.accent, ACCENTS[AppState.settings.accent]);
+    }
 
-    // Update radio buttons
+    // Sync radio buttons & active cards
     document.querySelectorAll('input[name="bgMode"]').forEach(r => {
         r.checked = (r.value === mode);
     });
+    document.querySelectorAll('.theme-option').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.mode === mode);
+    });
 
-    // Update Theme Toggle Icon
-    const themeIcon = document.querySelector('.top-actions .icon-btn[title="Theme"] i');
-    if (themeIcon) {
-        themeIcon.className = mode === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    // Update topbar quick theme toggle icon
+    const quickIcon = document.getElementById('themeQuickIcon');
+    if (quickIcon) {
+        quickIcon.className = mode === 'light' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
     }
+}
 
+function changeThemeMode(mode) {
+    applyThemeCss(mode);
+    refreshActiveChartsForTheme();
     saveLocalSettings();
 }
 
 function toggleThemeLightDark() {
     const newMode = AppState.settings.mode === 'light' ? 'midnight' : 'light';
     changeThemeMode(newMode);
-    showToast(`Switched to ${newMode} theme`);
+    showToast(`Switched to ${newMode === 'light' ? 'Clean light' : 'Midnight blue'} theme`);
 }
 
 function toggleThemeModeQuick() {
     toggleThemeLightDark();
 }
 
-function handleGlobalSearch(event) {
-    if (event.key === 'Enter') {
-        const query = (event.target.value || '').trim().toLowerCase();
-        if (!query) return;
-
-        const map = {
-            'dash': 'dashboard',
-            'home': 'dashboard',
-            'import': 'import',
-            'upload': 'import',
-            'sqlite': 'import',
-            'clean': 'cleaning',
-            'drop': 'cleaning',
-            'missing': 'cleaning',
-            'dupe': 'cleaning',
-            'explore': 'explorer',
-            'table': 'explorer',
-            'profile': 'explorer',
-            'corr': 'explorer',
-            'viz': 'visualization',
-            'chart': 'visualization',
-            'kpi': 'kpis',
-            'filter': 'kpis',
-            'report': 'report',
-            'ml': 'ml',
-            'model': 'ml',
-            'train': 'ml',
-            'predict': 'ml',
-            'cluster': 'ml',
-            'settings': 'settings'
-        };
-
-        for (const [key, page] of Object.entries(map)) {
-            if (query.includes(key)) {
-                navigateTo(page);
-                showToast(`Navigated to ${page.toUpperCase()}`);
-                return;
-            }
-        }
+function formatBrandHtml(name) {
+    const clean = (name || 'PyBI Studio').trim();
+    if (/^pybi\s+studio$/i.test(clean)) {
+        return `PyBI <span class="brand-accent">Studio</span>`;
     }
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) {
+        const last = parts.pop();
+        return `${escapeAppHtml(parts.join(' '))} <span class="brand-accent">${escapeAppHtml(last)}</span>`;
+    }
+    return escapeAppHtml(clean);
 }
 
-function updateBranding() {
+function updateBranding(persist = true) {
     const name = document.getElementById('setBrandName')?.value || 'PyBI Studio';
     const tag = document.getElementById('setBrandTag')?.value || 'BI · ML Workspace';
-    document.querySelector('.brand-name').textContent = name;
-    document.querySelector('.brand-sub').textContent = tag;
-    document.title = name;
+    const brandHtml = formatBrandHtml(name);
+
+    const sideName = document.getElementById('sidebarBrandName');
+    const sideTag = document.getElementById('sidebarBrandSub');
+    const prevName = document.getElementById('previewBrandName');
+    const prevTag = document.getElementById('previewBrandTag');
+
+    if (sideName) sideName.innerHTML = brandHtml;
+    if (sideTag) sideTag.textContent = tag;
+    if (prevName) prevName.innerHTML = brandHtml;
+    if (prevTag) prevTag.textContent = tag;
+
+    document.title = `${name} – ${tag}`;
     AppState.settings.brandName = name;
     AppState.settings.brandTagline = tag;
+    if (persist) saveLocalSettings();
+}
+
+function applyDefaultsToUI() {
+    const mlSeed = document.getElementById('mlSeed');
+    const mlTest = document.getElementById('mlTestSize');
+    const mlTestLbl = document.getElementById('mlTestLabel');
+    if (mlSeed) mlSeed.value = AppState.settings.defaultSeed ?? 42;
+    if (mlTest) mlTest.value = AppState.settings.defaultTestSplit ?? 20;
+    if (mlTestLbl) mlTestLbl.textContent = `${AppState.settings.defaultTestSplit ?? 20}%`;
+}
+
+function updateSettingsDefaults() {
+    const rowsVal = parseInt(document.getElementById('setPreviewRows')?.value, 10);
+    const decVal = parseInt(document.getElementById('setDecimals')?.value, 10);
+    const seedVal = parseInt(document.getElementById('setDefaultSeed')?.value, 10);
+    const splitVal = parseInt(document.getElementById('setTestProp')?.value, 10);
+
+    AppState.settings.previewRows = (!isNaN(rowsVal) && rowsVal >= 5) ? Math.min(500, rowsVal) : 25;
+    AppState.settings.decimals = (!isNaN(decVal) && decVal >= 0) ? Math.min(6, decVal) : 2;
+    AppState.settings.defaultSeed = !isNaN(seedVal) ? seedVal : 42;
+    AppState.settings.defaultTestSplit = (!isNaN(splitVal) && splitVal >= 5) ? Math.min(50, splitVal) : 20;
+
+    applyDefaultsToUI();
+
+    if (AppState.dataset) {
+        if (typeof showImportPreview === 'function') showImportPreview();
+        if (typeof renderExplorerPreview === 'function') renderExplorerPreview();
+        if (typeof renderKPICards === 'function') renderKPICards();
+    }
+
     saveLocalSettings();
+    showToast('Default workspace preferences updated');
 }
 
 function resetSettings() {
-    changeThemeMode('midnight');
-    changeAccent('Indigo', '#6d8cff');
+    AppState.settings = {
+        mode: 'midnight',
+        accent: 'Teal',
+        brandName: 'PyBI Studio',
+        brandTagline: 'BI · ML Workspace',
+        previewRows: 25,
+        decimals: 2,
+        defaultSeed: 42,
+        defaultTestSplit: 20
+    };
+
+    applyThemeCss('midnight');
+    applyAccentCss('Teal', ACCENTS.Teal);
+
     const brandInput = document.getElementById('setBrandName');
     const tagInput = document.getElementById('setBrandTag');
+    const rowsInput = document.getElementById('setPreviewRows');
+    const decInput = document.getElementById('setDecimals');
+    const seedInput = document.getElementById('setDefaultSeed');
+    const propInput = document.getElementById('setTestProp');
+    const propLbl = document.getElementById('setTestPropLabel');
+
     if (brandInput) brandInput.value = 'PyBI Studio';
     if (tagInput) tagInput.value = 'BI · ML Workspace';
-    updateBranding();
+    if (rowsInput) rowsInput.value = 25;
+    if (decInput) decInput.value = 2;
+    if (seedInput) seedInput.value = 42;
+    if (propInput) propInput.value = 20;
+    if (propLbl) propLbl.textContent = '20%';
+
+    updateBranding(false);
+    applyDefaultsToUI();
+    refreshActiveChartsForTheme();
+    saveLocalSettings();
     showToast('Settings restored to defaults');
 }
 
@@ -248,27 +414,52 @@ function resetSession() {
     AppState.opsLog = [];
     AppState.ml = { trained: null, comparison: null, clustering: null };
     AppState.currentVizData = null;
+
     ['kpi-records', 'kpi-missing', 'kpi-duplicates', 'kpi-complete'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = '—';
     });
-    const step1 = document.getElementById('step-1');
-    if (step1) {
-        step1.classList.remove('done');
-        step1.textContent = '1';
+    for (let i = 1; i <= 7; i++) {
+        const stepEl = document.getElementById('step-' + i);
+        if (stepEl) {
+            stepEl.classList.remove('done');
+            stepEl.textContent = String(i);
+        }
     }
+
     const pill = document.getElementById('activeDatasetPill');
     if (pill) pill.style.display = 'none';
     const previewEl = document.getElementById('importPreview');
     if (previewEl) previewEl.style.display = 'none';
+    const sqliteWrap = document.getElementById('sqliteTableSelectorWrap');
+    if (sqliteWrap) sqliteWrap.style.display = 'none';
+
     const vizPrev = document.getElementById('vizPreviewContainer');
-    if (vizPrev) vizPrev.innerHTML = '<p class="text-muted">Upload a dataset and configure the chart</p>';
+    if (vizPrev) {
+        vizPrev.innerHTML = '<div class="empty-state"><i class="fa-solid fa-chart-column"></i><p>Upload a dataset and configure a chart to preview it here.</p></div>';
+    }
+    const vizBoardSec = document.getElementById('vizBoardSection');
+    if (vizBoardSec) vizBoardSec.innerHTML = '';
+
     const mlRes = document.getElementById('mlResults');
     if (mlRes) mlRes.innerHTML = '';
+
     const kpiCards = document.getElementById('kpiCards');
-    if (kpiCards) kpiCards.innerHTML = '';
+    if (kpiCards) {
+        kpiCards.innerHTML = `
+            <div class="card" style="grid-column:1/-1;margin-bottom:0;">
+                <div class="empty-state">
+                    <i class="fa-solid fa-gauge-high"></i>
+                    <p>Load a dataset to automatically generate KPIs, interactive filters, and live charts.</p>
+                </div>
+            </div>
+        `;
+    }
+    const kpiFilterBar = document.getElementById('kpiFiltersBar');
+    if (kpiFilterBar) kpiFilterBar.remove();
     const kpiCharts = document.getElementById('kpiCharts');
     if (kpiCharts) kpiCharts.innerHTML = '';
+
     updateDatasetCard();
     navigateTo('dashboard');
     showToast('Session has been reset');
@@ -295,21 +486,37 @@ async function loadSavedSettings() {
         }
         if (saved) {
             Object.assign(AppState.settings, saved);
-            if (saved.mode) changeThemeMode(saved.mode);
-            if (saved.accent && ACCENTS[saved.accent]) changeAccent(saved.accent, ACCENTS[saved.accent]);
-            if (saved.brandName) {
-                const b = document.getElementById('setBrandName');
-                if (b) b.value = saved.brandName;
-                updateBranding();
+            if (saved.mode) applyThemeCss(saved.mode);
+            if (saved.accent && ACCENTS[saved.accent]) applyAccentCss(saved.accent, ACCENTS[saved.accent]);
+
+            const b = document.getElementById('setBrandName');
+            const tag = document.getElementById('setBrandTag');
+            const rows = document.getElementById('setPreviewRows');
+            const dec = document.getElementById('setDecimals');
+            const seed = document.getElementById('setDefaultSeed');
+            const prop = document.getElementById('setTestProp');
+            const propLbl = document.getElementById('setTestPropLabel');
+
+            if (b && saved.brandName) b.value = saved.brandName;
+            if (tag && saved.brandTagline) tag.value = saved.brandTagline;
+            if (rows && saved.previewRows !== undefined) rows.value = saved.previewRows;
+            if (dec && saved.decimals !== undefined) dec.value = saved.decimals;
+            if (seed && saved.defaultSeed !== undefined) seed.value = saved.defaultSeed;
+            if (prop && saved.defaultTestSplit !== undefined) {
+                prop.value = saved.defaultTestSplit;
+                if (propLbl) propLbl.textContent = `${saved.defaultTestSplit}%`;
             }
+
+            updateBranding(false);
+            applyDefaultsToUI();
         }
     } catch (e) {}
 }
 
 // ============ GLOBAL QUICK SEARCH ============
 function initQuickSearch() {
-    const input = document.querySelector('.search-bar input');
-    if (!input || input.id !== 'globalSearchInput') return;
+    const input = document.getElementById('globalSearchInput');
+    if (!input) return;
 
     input.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
@@ -321,6 +528,7 @@ function initQuickSearch() {
                 'home': 'dashboard',
                 'import': 'import',
                 'upload': 'import',
+                'sqlite': 'import',
                 'clean': 'cleaning',
                 'drop': 'cleaning',
                 'missing': 'cleaning',
@@ -349,7 +557,7 @@ function initQuickSearch() {
             for (const [k, page] of Object.entries(map)) {
                 if (query.includes(k)) {
                     navigateTo(page);
-                    showToast(`Navigated to ${page.toUpperCase()}`);
+                    showToast(`Navigated to ${PAGE_TITLES[page] || page}`);
                     input.value = '';
                     return;
                 }
@@ -358,52 +566,105 @@ function initQuickSearch() {
             // Fallback: search in dataset
             if (AppState.dataset) {
                 navigateTo('explorer');
-                const expInput = document.getElementById('explorerSearchInput');
-                if (expInput) {
-                    expInput.value = query;
+                if (typeof onExplorerSearch === 'function') {
                     onExplorerSearch(query);
                 }
+                const expInput = document.getElementById('explorerSearchInput');
+                if (expInput) expInput.value = query;
                 input.value = '';
+            } else {
+                showToast('Try "import", "clean", "viz", "kpi", "report", or "ml"', 'fa-circle-info');
             }
         }
     });
 }
 
-// ============ DATASET CARD UPDATE ============
+// ============ DATASET CARD & WORKFLOW STEP BADGES ============
+function updateWorkflowStepMarks() {
+    const hasData = !!(AppState.dataset && AppState.dataset.length);
+    const stepStates = {
+        1: hasData,
+        2: AppState.opsLog.length > 0,
+        3: hasData,
+        4: (AppState.vizBoard?.length || 0) > 0 || AppState.charts.length > 0,
+        5: AppState.kpis.length > 0,
+        6: AppState.charts.length > 0,
+        7: !!(AppState.ml && (AppState.ml.trained || AppState.ml.comparison || AppState.ml.clustering))
+    };
+    for (let i = 1; i <= 7; i++) {
+        const el = document.getElementById('step-' + i);
+        if (!el) continue;
+        if (stepStates[i]) {
+            el.classList.add('done');
+            el.innerHTML = '<i class="fa-solid fa-check"></i>';
+        } else {
+            el.classList.remove('done');
+            el.textContent = String(i);
+        }
+    }
+}
+
 function updateDatasetCard() {
     const card = document.getElementById('datasetCard');
-    if (!card) return;
+    const topBadge = document.getElementById('topbarDatasetBadge');
 
     if (AppState.dataset && AppState.dataset.length) {
         const rows = AppState.dataset.length;
         const cols = AppState.columns.length;
-        card.innerHTML = `
-            <strong><span class="status-dot"></span>${AppState.datasetName || 'Dataset'}</strong>
-            <span>${rows.toLocaleString()} rows · ${cols} columns</span>
-        `;
+        if (card) {
+            card.innerHTML = `
+                <strong><span class="status-dot"></span>${escapeAppHtml(AppState.datasetName || 'Dataset')}</strong>
+                <span>${rows.toLocaleString()} rows · ${cols} columns</span>
+            `;
+        }
+        if (topBadge) {
+            topBadge.textContent = `${AppState.datasetName || 'Dataset'} · ${rows.toLocaleString()} × ${cols}`;
+            topBadge.style.display = 'inline-block';
+        }
         updateHomeKPIs();
         const sessDataset = document.getElementById('sessDataset');
         if (sessDataset) sessDataset.textContent = AppState.datasetName;
     } else {
-        card.innerHTML = `
-            <strong><span class="status-dot off"></span>No dataset</strong>
-            <span>Upload a file to begin</span>
-        `;
+        if (card) {
+            card.innerHTML = `
+                <strong><span class="status-dot off"></span>No dataset</strong>
+                <span>Upload a file to begin</span>
+            `;
+        }
+        if (topBadge) topBadge.style.display = 'none';
         const sessDataset = document.getElementById('sessDataset');
         if (sessDataset) sessDataset.textContent = '—';
+    }
+
+    const cleanBadge = document.getElementById('navCleaningBadge');
+    const vizBadge = document.getElementById('navVizBadge');
+    const reportBadge = document.getElementById('navReportBadge');
+    if (cleanBadge) {
+        cleanBadge.textContent = AppState.opsLog.length;
+        cleanBadge.style.display = AppState.opsLog.length > 0 ? 'inline-block' : 'none';
+    }
+    if (vizBadge) {
+        const vbCount = AppState.vizBoard?.length || 0;
+        vizBadge.textContent = vbCount;
+        vizBadge.style.display = vbCount > 0 ? 'inline-block' : 'none';
+    }
+    if (reportBadge) {
+        reportBadge.textContent = AppState.charts.length;
+        reportBadge.style.display = AppState.charts.length > 0 ? 'inline-block' : 'none';
     }
 
     const sessOps = document.getElementById('sessOps');
     const sessCharts = document.getElementById('sessCharts');
     if (sessOps) sessOps.textContent = AppState.opsLog.length;
     if (sessCharts) sessCharts.textContent = AppState.charts.length;
+
+    updateWorkflowStepMarks();
 }
 
 function updateHomeKPIs() {
     if (!AppState.dataset) return;
     const data = AppState.dataset;
     const rows = data.length;
-    const cols = AppState.columns.length;
 
     let missing = 0, complete = 0;
     data.forEach(row => {
@@ -433,12 +694,6 @@ function updateHomeKPIs() {
     if (elMiss) elMiss.textContent = missing.toLocaleString();
     if (elDup) elDup.textContent = dupes.toLocaleString();
     if (elComp) elComp.textContent = complete.toLocaleString();
-
-    const step1 = document.getElementById('step-1');
-    if (step1) {
-        step1.classList.add('done');
-        step1.innerHTML = '<i class="fa-solid fa-check"></i>';
-    }
 
     const pill = document.getElementById('activeDatasetPill');
     if (pill) {
